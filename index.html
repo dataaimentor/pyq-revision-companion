@@ -1199,7 +1199,9 @@ async function renderLibrary() {
   const pdfs = await dbAll("pdfs");
   const grid = $("pdf-grid"), empty = $("empty-shelf");
   grid.innerHTML = "";
-  const allMarks = await dbAll("marks");
+  // Only count marks whose PDF is on the shelf (a backup may hold marks for PDFs not added yet)
+  const shelf = new Set(pdfs.map(p => p.id));
+  const allMarks = (await dbAll("marks")).filter(m => shelf.has(m.pdfId));
   renderKpis(pdfs, allMarks);
   renderCountdown(allMarks);
   renderHub(pdfs, allMarks);
@@ -1317,10 +1319,43 @@ async function addPdfFiles(items) {
     try { pageCount = (await pdfjsLib.getDocument({data: buf.slice(0)}).promise).numPages; } catch(e){}
     await safePutPdf({ id, name: f.name, size: f.size, mime: f.type,
       addedAt: Date.now(), pageCount, blob, handle });
+    const adopted = await adoptOrphanMarks(id, f.name);
+    if (adopted) toast(`Matched ${adopted} saved marks to ${f.name}`);
     toast(`Added ${f.name}. Reading the dots already in it…`);
     queueDotSync(id);
   }
   renderLibrary();
+}
+/* Marks from a backup, or from an older copy of this PDF, that belong to no PDF on the
+   shelf: attach them to the PDF just added when the file name matches. No duplicates. */
+async function adoptOrphanMarks(newId, name) {
+  const shelf = new Set((await dbAll("pdfs")).map(p => p.id));
+  const base = (n) => String(n).replace(/(_edited)?\.pdf$/i, "").toLowerCase();
+  const nameOf = (pid) => String(pid).slice(0, String(pid).lastIndexOf("::"));
+  const orphans = (await dbAll("marks")).filter(m => !shelf.has(m.pdfId) && m.pdfId !== newId);
+  let pick = orphans.filter(m => nameOf(m.pdfId) === name);
+  if (!pick.length) pick = orphans.filter(m => base(nameOf(m.pdfId)) === base(name));
+  if (!pick.length) return 0;
+  const have = new Map((await dbAll("marks")).filter(m => m.pdfId === newId).map(m => [m.qid, m]));
+  const oldIds = new Set(pick.map(m => m.pdfId));
+  let n = 0;
+  for (const m of pick) {
+    await dbDel("marks", m.id);
+    const cur = have.get(m.qid);
+    if (cur && (isMarked(cur) || !isMarked(m))) continue;
+    m.pdfId = newId; m.id = `${newId}::${m.qid}`;
+    await dbPut("marks", m); n++;
+  }
+  try {
+    for (const a of await dbAll("annots")) {
+      const k = String(a.id || ""), oid = [...oldIds].find(o => k.startsWith(o + "::"));
+      if (!oid) continue;
+      await dbDel("annots", k);
+      a.id = newId + k.slice(oid.length);
+      await dbPut("annots", a);
+    }
+  } catch (e) {}
+  return pick.filter(m => isMarked(m)).length;
 }
 /* Some browsers can't store file handles in IndexedDB; drop the handle then. */
 async function safePutPdf(rec) {
@@ -3058,7 +3093,18 @@ async function exportAll() {
 }
 async function importAll(data) {
   if (!data || !data.marks) throw new Error();
-  for (const m of data.marks) await dbPut("marks", m);
+  const shelf = await dbAll("pdfs"), ids = new Set(shelf.map(p => p.id));
+  for (const m of data.marks) {
+    if (ids.has(m.pdfId)) {
+      const cur = await dbGet("marks", m.id);
+      if (cur && isMarked(cur) && !isMarked(m)) continue;   // keep a colour already here
+    }
+    await dbPut("marks", m);
+  }
+  // Backup marks for an older copy of a PDF that's on the shelf now: attach them to it
+  let adopted = 0;
+  for (const p of shelf) adopted += await adoptOrphanMarks(p.id, p.name);
+  if (adopted) toast(`Matched ${adopted} saved marks to your PDFs`);
   if (typeof data.roughNotes === "string" && data.roughNotes &&
       (!$("notes-text").value.trim() || await askYes("Replace rough notes?", "Replace your current rough notes with the ones in this backup?", "Replace"))) {
     await metaSet("roughNotes", data.roughNotes);
