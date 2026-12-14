@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "PYQ Test Sync",
+  "version": "1.0.0",
+  "description": "Reads your GO Classes and Made Easy test results when you open them, and sends them to your PYQ Revision Companion app.",
+  "permissions": ["storage"],
+  "icons": { "128": "icon128.png" },
+  "action": { "default_title": "PYQ Test Sync", "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://gateoverflow.in/quiz/results.php*", "https://gateoverflow.in/exam/*",
+                  "https://www.madeeasy.in/prep/*", "https://madeeasy.in/prep/*"],
+      "js": ["pyq-parse.js", "capture.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://dataaimentor.github.io/pyq-revision-companion/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

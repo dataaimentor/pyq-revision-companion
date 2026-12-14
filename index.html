@@ -849,10 +849,11 @@
     </div>
     <div class="t-card">
       <div class="section-head" style="margin:0 0 8px"><h3>Your tests</h3><span class="section-sub" id="t-count"></span></div>
+      <div class="t-hint" id="t-ext" style="margin:-2px 0 10px"></div>
       <div id="t-list"></div>
     </div>
     <div class="t-card">
-      <div class="section-head" style="margin:0 0 8px"><h3>GO Classes test list</h3><span class="section-sub">From the GO Classes test series page. Tap Log after you take one.</span></div>
+      <div class="section-head" style="margin:0 0 8px"><h3>Test series list</h3><span class="section-sub">From the GO Classes and Made Easy test pages. Tap Log after you take one.</span></div>
       <div class="t-cat-tabs" id="t-cat-tabs"></div>
       <div class="t-cat" id="t-cat"></div>
     </div>
@@ -3716,7 +3717,257 @@ const GO_CATALOG = (() => {
   for (let i = 1; i <= 25; i++) add("Full mocks", "Mixed", "full", `Full-Length Mock ${i}`, i === 18 ? "Pre-AIMT-1 Mock" : (i > 18 ? "Coming soon" : "Full GATE syllabus"));
   return out;
 })();
-let T_STATE = { tests: [], catGroup: "Full mocks" };
+/* PYQ test-result parsers, shared by the PYQ app and the browser extension.
+   They only read the page you have open; nothing is sent anywhere. */
+/* PYQ test-result parsers, shared by the PYQ app and the browser extension.
+   They only read the page you have open; nothing is sent anywhere. */
+const PYQParse = (function () {
+  const T = (el) => (el ? (el.textContent || "").replace(/\s+/g, " ").trim() : "");
+  const num = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(?:\.\d+)?/); return m ? m[0] : ""; };
+  const SUBJ = [
+    [/theory of computation|\btoc\b/i, "Theory of Computation"],
+    [/compiler/i, "Compiler Design"],
+    [/computer organi[sz]ation|\bcoa\b|\bco\b/i, "Computer Organization"],
+    [/operating system/i, "Operating Systems"],
+    [/computer network|\bcn\b/i, "Computer Networks"],
+    [/database|dbms/i, "DBMS"],
+    [/digital logic/i, "Digital Logic"],
+    [/discrete/i, "Discrete Mathematics"],
+    [/engineering math/i, "Engineering Mathematics"],
+    [/general aptitude|aptitude/i, "Aptitude"],
+    [/programming and data structure/i, "Data Structures"],
+    [/data structure/i, "Data Structures"],
+    [/algorithm/i, "Algorithms"],
+    [/\bc programming|programming in c|\bc language/i, "C Programming"],
+  ];
+  const cleanText = (el) => {
+    if (!el) return "";
+    const c = el.cloneNode(true);
+    c.querySelectorAll("script, style, .MathJax_Preview, .MJX_Assistive_MathML, mjx-assistive-mml").forEach(x => x.remove());
+    return T(c);
+  };
+  const subjectOf = (s) => { for (const [re, v] of SUBJ) if (re.test(s || "")) return v; return ""; };
+
+  /* "GO Classes Test Series | Data Structures | Topic Wise Test 4" -> catalog name, type, subject */
+  function classifyGo(name) {
+    const parts = String(name).split("|").map(s => s.trim());
+    const subjPart = parts.length >= 3 ? parts[1] : "";
+    const last = parts[parts.length - 1] || name;
+    const subject = subjectOf(subjPart) || subjectOf(last);
+    let m;
+    if ((m = last.match(/topic\s*wise\s*test\s*(\d+)/i)) && subject) return { type: "topic", subject, catalogName: `${subject} Topic Test ${+m[1]}` };
+    if ((m = last.match(/subject\s*wise\s*test\s*(\d+)/i)) && subject) return { type: "subject", subject, catalogName: `${subject} Subject Test ${+m[1]}` };
+    if ((m = name.match(/aptitude\s*test\s*(\d+)/i))) return { type: "aptitude", subject: "Aptitude", catalogName: `Aptitude Test ${+m[1]}` };
+    if ((m = name.match(/mixed[^\d]*(\d+)/i))) return { type: "mixed", subject: "Mixed", catalogName: `Mixed Test ${+m[1]}` };
+    if ((m = name.match(/(?:full\s*length|mock)[^\d]*(\d+)/i))) return { type: "full", subject: "Mixed", catalogName: `Full-Length Mock ${+m[1]}` };
+    if (/rapid/i.test(name)) return { type: "rapid", subject: subject || "Mixed", catalogName: null };
+    return { type: subject ? "subject" : "other", subject: subject || "Mixed", catalogName: null };
+  }
+
+  /* "GATE 2026-Topicwise Test-7 (Databases-1)" etc. */
+  function classifyMadeEasy(name) {
+    const s = String(name);
+    let m;
+    if ((m = s.match(/topic\s*wise\s*test\s*-?\s*(\d+)/i))) return { type: "topic", subject: subjectOf(s), n: +m[1] };
+    if ((m = s.match(/subject\s*wise\s*test\s*-?\s*(\d+)/i))) return { type: "subject", subject: subjectOf(s), n: +m[1] };
+    if ((m = s.match(/full\s*syllabus\s*test\s*-?\s*(\d+)/i))) return { type: "full", subject: "Mixed", n: +m[1] };
+    if ((m = s.match(/mock\s*test\s*-?\s*(\d+)/i))) return { type: "full", subject: "Mixed", n: +m[1] };
+    if (/demo\s*test/i.test(s)) return { type: "full", subject: "Mixed", n: 0, demo: true };
+    return { type: subjectOf(s) ? "subject" : "other", subject: subjectOf(s) || "Mixed" };
+  }
+
+  /* gateoverflow.in/quiz/results.php : a GO Classes (or GO) test result */
+  function goResults(doc, url) {
+    const sum = doc.querySelector(".exam_summary");
+    if (!sum) return null;
+    const a = sum.querySelector(".exam_name a") || sum.querySelector(".exam_name h2");
+    let name = T(a).replace(/^exam summary\s*\(/i, "").replace(/\)\s*$/, "");
+    const examId = ((a && a.getAttribute && a.getAttribute("href")) || "").match(/exam\/(\d+)/);
+    const item = (cls) => T(sum.querySelector(`.${cls} .exam_num_item`));
+    const qs = [];
+    doc.querySelectorAll(".res_question").forEach((q, i) => {
+      const meta = (c) => T(q.querySelector(c));
+      const statusEl = q.querySelector(".res_status");
+      const cls = statusEl ? statusEl.className : "";
+      const status = /incorrect|wrong/.test(cls) ? "wrong" : /not_attempted|skip/.test(cls) ? "skipped" : /correct/.test(cls) ? "correct" : "";
+      const sec = q.closest(".res_section");
+      const diffEl = q.querySelector("[class*='diff-']");
+      const pid = q.getAttribute("data-postid") || "";
+      qs.push({
+        n: num(meta(".res_qs_num")) || String(i + 1),
+        section: sec ? T(sec.querySelector("h2")) : "",
+        type: meta(".res_qs_type"),
+        award: num(meta(".res_qs_marks")), penalty: num(meta(".res_qs_penalty")),
+        subject: meta(".res_qs_category"),
+        difficulty: T(diffEl),
+        yours: meta(".user_solution").replace(/^your answer:\s*/i, ""),
+        answer: meta(".correct_solution").replace(/^correct answer:\s*/i, ""),
+        status,
+        time: meta(".res_qs_time_taken").replace(/^time taken:\s*/i, ""),
+        text: cleanText(q.querySelector(".res_question_text")).slice(0, 220),
+        link: /^\d+$/.test(pid) ? `https://gateoverflow.in/${pid}` : "",
+      });
+    });
+    // marks per subject, from the questions
+    const split = new Map();
+    for (const q of qs) {
+      const k = subjectOf(q.subject) || subjectOf(q.section) || q.subject || "Other";
+      const e = split.get(k) || { subject: k, score: 0, total: 0 };
+      const aw = parseFloat(q.award) || 0, pen = parseFloat(q.penalty) || 0;
+      e.total += aw; e.score += q.status === "correct" ? aw : q.status === "wrong" ? -pen : 0;
+      split.set(k, e);
+    }
+    const cl = classifyGo(name);
+    return {
+      source: name.toLowerCase().includes("go classes") ? "GO Classes" : "GATE Overflow",
+      externalId: examId ? "go:" + examId[1] : "",
+      name, ...cl,
+      score: item("exam_result_marks"), total: item("exam_total_marks"),
+      correct: item("exam_num_correct"), wrong: item("exam_num_incorrect"),
+      attempted: item("exam_num_attempted"), penalty: item("exam_penalty_marks"),
+      questionsCount: item("exam_num_qs"),
+      time: T(sum.querySelector(".exam_time_taken .exam_min_duration")) || T(sum.querySelector(".exam_time_taken")).replace(/^time taken:\s*/i, ""),
+      split: Array.from(split.values()).map(e => ({ subject: e.subject, score: Math.round(e.score * 100) / 100, total: e.total })),
+      questions: qs,
+      url: url || "",
+    };
+  }
+
+  /* gateoverflow.in/exam/<id>/... : the exam page shows your rank and the averages */
+  function goExam(doc, url) {
+    const m = (url || "").match(/gateoverflow\.in\/exam\/(\d+)/);
+    const rankEl = doc.querySelector(".ec-result-rank strong");
+    if (!m || !rankEl) return null;
+    const stat = (label) => {
+      for (const row of doc.querySelectorAll(".ec-stat-row")) if (T(row.querySelector("dt")).toLowerCase().startsWith(label)) return num(T(row.querySelector("dd")));
+      return "";
+    };
+    const marks = T(doc.querySelector(".ec-result-marks strong"));
+    const title = T(doc.querySelector("h1")) || doc.title.replace(/\s*-\s*GATE Overflow.*$/i, "");
+    const [rank, of] = T(rankEl).split("/").map(s => s.trim());
+    return {
+      externalId: "go:" + m[1], name: title,
+      rank, rankOf: of || "",
+      score: marks.split("/")[0] ? num(marks.split("/")[0]) : "", total: marks.split("/")[1] ? num(marks.split("/")[1]) : "",
+      takes: stat("total takes"), avg: stat("avg"), highest: stat("highest"), top10: stat("top 10"),
+      url: url || "",
+    };
+  }
+
+  /* Any other result page (Made Easy and the rest): read the visible text. */
+  function generic(text, title) {
+    const s = String(text || "").replace(/ /g, " ").replace(/(\d),(\d{3})/g, "$1$2");
+    const out = {};
+    const grab = (labels, tail) => {
+      for (const lb of labels) {
+        const m = s.match(new RegExp(lb + "[^\\d\\-]{0,25}(-?\\d+(?:\\.\\d+)?)" + (tail || ""), "i"));
+        if (m) return m;
+      }
+      return null;
+    };
+    let m = grab(["marks obtained", "your score", "total score", "net score", "marks scored", "net marks", "score"], "(?:\\s*(?:/|out of)\\s*(\\d+(?:\\.\\d+)?))?");
+    if (m) { out.score = m[1]; if (m[2]) out.total = m[2]; }
+    if (!out.total) { const t = grab(["maximum marks", "max\\.? marks", "total marks", "out of"]); if (t && Number(t[1]) >= (Number(out.score) || 0)) out.total = t[1]; }
+    let r = grab(["all india rank", "\\bair\\b", "overall rank", "your rank", "\\brank"], "(?:\\s*(?:/|out of)\\s*(\\d+))?");
+    if (r) { out.rank = r[1]; if (r[2]) out.rankOf = r[2]; }
+    const pc = grab(["percentile"]); if (pc) out.percentile = pc[1];
+    const c = grab(["\\bcorrect answers?", "\\bcorrect questions?", "\\bcorrect", "\\bright answers?"]); if (c) out.correct = c[1];
+    const w = grab(["\\bincorrect answers?", "\\bwrong answers?", "\\bincorrect", "\\bwrong"]); if (w) out.wrong = w[1];
+    const a = grab(["questions attempted", "\\battempted"]); if (a) out.attempted = a[1];
+    if (title) {
+      const me = classifyMadeEasy(title);
+      Object.assign(out, { name: title, type: me.type, subject: me.subject });
+    }
+    return out;
+  }
+
+
+  /* madeeasy.in/prep/mock-test-result : a Made Easy test analysis page */
+  function meResult(doc, url) {
+    const spans = Array.from(doc.querySelectorAll("span,h2,h3,div"));
+    const labelEl = (txt) => spans.find(e => e.children.length === 0 && T(e) === txt) ||
+                             spans.find(e => e.firstChild && String(e.firstChild.textContent || "").trim() === txt);
+    const after = (txt) => { const e = labelEl(txt); return e && e.nextElementSibling ? T(e.nextElementSibling) : ""; };
+    const totalTxt = after("Total Score");
+    const tm = totalTxt.match(/(-?[\d.]+)\s*\/\s*([\d.]+)/);
+    if (!tm) return null;
+    const crumb = doc.querySelector("[aria-current='page']");
+    const name = T(crumb) || (T(doc.querySelector("h1")) || "Made Easy test");
+    const rk = after("Rank").match(/(\d+)\s*out\s*of\s*(\d+)/i);
+    const num = (v) => { const m = String(v || "").match(/-?[\d.]+/); return m ? +m[0] : null; };
+    const legend = (txt) => { const e = labelEl(txt); return e && e.nextElementSibling ? num(T(e.nextElementSibling)) : null; };
+    /* Subject and topic cards: an h3 name and label/value rows */
+    const cards = (heading) => {
+      const h = Array.from(doc.querySelectorAll("h2")).find(x => T(x) === heading);
+      if (!h || !h.nextElementSibling) return [];
+      return Array.from(h.nextElementSibling.children).map(c => {
+        const o = { name: T(c.querySelector("h3")) };
+        c.querySelectorAll(".flex.justify-between").forEach(r => {
+          const sp = r.querySelectorAll("span"); if (sp.length >= 2) o[T(sp[0])] = T(sp[1]);
+        });
+        return o;
+      }).filter(o => o.name);
+    };
+    const subj = cards("Subject Wise Analysis"), topics = cards("Topic-wise Performance");
+    const overall = subj.find(o => (o.Score || "").endsWith("/" + tm[2])) || subj[0] || {};
+    const split = {};
+    for (const t of (topics.length ? topics : subj)) {
+      const sc = (t.Score || "").match(/(-?[\d.]+)\s*\/\s*([\d.]+)/);
+      const sname = subjectOf(t.name);
+      if (sc && sname && t !== overall) split[sname] = { got: +sc[1], of: +sc[2] };
+    }
+    const k = classifyMadeEasy(name);
+    const link = String(url || "").match(/linkId=([\w-]+)/);
+    return {
+      source: "Made Easy", name, type: k.type, subject: k.subject, n: k.n,
+      externalId: link ? "me:" + link[1] : null,
+      score: +tm[1], total: +tm[2],
+      correct: legend("Correct"), wrong: legend("Incorrect"), skipped: legend("Unattempted"),
+      rank: rk ? rk[1] : "", rankOf: rk ? rk[2] : "",
+      percentile: num(after("Percentile")), time: after("Time Taken").replace(/^i/, "").trim(),
+      avg: overall["Avg Score"] ? String(overall["Avg Score"]).split("/")[0] : "",
+      highest: overall.Highest ? String(overall.Highest).split("/")[0] : "",
+      split: Object.keys(split).length ? split : null, url: url || ""
+    };
+  }
+
+  return { goResults, goExam, meResult, generic, classifyGo, classifyMadeEasy, subjectOf };
+})();
+
+const ME_CATALOG = (() => {
+  const out = [];
+  const topics = ["Theory of Computation-1","Theory of Computation-2","Algorithms-1","Algorithms-2","COA-1","COA-2","Databases-1","Databases-2",
+    "Engineering Mathematics-1","Engineering Mathematics-2","General Aptitude-1","General Aptitude-2","Operating System-1","Operating System-2",
+    "Programming and Data Structures-1","Programming and Data Structures-2","Computer Networks-1","Computer Networks-2","Digital Logic-1","Digital Logic-2",
+    "Discrete Mathematics-1","Discrete Mathematics-2","Compiler Design-1","Compiler Design-2"];
+  topics.forEach((t, i) => out.push({ source: "Made Easy", group: "Topic-wise", type: "topic", n: i + 1, subject: PYQParse.subjectOf(t) || "Mixed",
+    name: `Made Easy Topicwise Test ${i + 1}`, topics: `${t} · 17 questions · 45 min` }));
+  ["Theory of Computation","Algorithms","Computer Organization and Architecture","Operating System","Engineering Mathematics","General Aptitude","Databases",
+   "Programming and Data Structures","Computer Networks","Digital Logic","Compiler Design","Discrete Mathematics"]
+    .forEach((t, i) => out.push({ source: "Made Easy", group: "Subject-wise", type: "subject", n: i + 1, subject: PYQParse.subjectOf(t) || "Mixed",
+      name: `Made Easy Subjectwise Test ${i + 1}`, topics: `${t} · 33 questions · 90 min` }));
+  out.push({ source: "Made Easy", group: "Mock", type: "full", n: 0, demo: true, subject: "Mixed", name: "Made Easy Demo Test", topics: "65 questions · 180 min" });
+  for (let i = 1; i <= 8; i++) out.push({ source: "Made Easy", group: "Full syllabus", type: "full", n: i, subject: "Mixed", name: `Made Easy Full Syllabus Test ${i}`, topics: "65 questions · 180 min" });
+  for (let i = 1; i <= 4; i++) out.push({ source: "Made Easy", group: "Mock", type: "full", n: i, mock: true, subject: "Mixed", name: `Made Easy Mock Test ${i}`, topics: "65 questions · 180 min" });
+  return out;
+})();
+GO_CATALOG.forEach(c => c.source = "GO Classes");
+const ALL_CATALOG = GO_CATALOG.concat(ME_CATALOG);
+/* Which catalog entry a test name points to. */
+function catalogFor(source, name) {
+  if (!name) return null;
+  const exact = ALL_CATALOG.find(c => c.name === name);
+  if (exact) return exact;
+  if (source === "Made Easy" || /topicwise|subjectwise|full syllabus|mock test/i.test(name)) {
+    const k = PYQParse.classifyMadeEasy(name);
+    if (k.demo) return ME_CATALOG.find(c => c.demo) || null;
+    if (k.n) return ME_CATALOG.find(c => c.type === k.type && c.n === k.n && !c.demo && (k.type !== "full" || !!c.mock === /mock/i.test(name))) || null;
+  }
+  const g = PYQParse.classifyGo(name);
+  return g.catalogName ? GO_CATALOG.find(c => c.name === g.catalogName) || null : null;
+}
+
+let T_STATE = { tests: [], catSource: "GO Classes", catGroup: "Full mocks", ext: false };
 const tPct = (t) => (t.total > 0 && t.score != null && t.score !== "") ? (100 * Number(t.score) / Number(t.total)) : null;
 const tColor = (p) => p == null ? "var(--faint)" : p >= 80 ? "var(--green)" : p >= 60 ? "var(--blue)" : p >= 40 ? "var(--gold)" : "var(--red)";
 const tFmt = (n, d = 1) => (n == null || isNaN(n)) ? "–" : (Math.round(n * 10 ** d) / 10 ** d).toString();
@@ -3741,9 +3992,9 @@ function renderTests() {
   const avg = (arr) => arr.length ? arr.reduce((s, t) => s + tPct(t), 0) / arr.length : null;
   const best = mocks.length ? mocks.reduce((b, t) => tPct(t) > tPct(b) ? t : b) : null;
   const lastMock = mocks[mocks.length - 1];
-  const doneCount = GO_CATALOG.filter(c => tests.some(t => t.catalogName === c.name)).length;
+  const doneCount = ALL_CATALOG.filter(c => tests.some(t => t.catalogName === c.name)).length;
   $("t-kpis").innerHTML = [
-    { v: tests.length, l: "Tests logged", s: `${doneCount} of ${GO_CATALOG.filter(c => c.topics !== "Coming soon").length} GO Classes tests` },
+    { v: tests.length, l: "Tests logged", s: `${doneCount} of ${ALL_CATALOG.filter(c => c.topics !== "Coming soon").length} GO Classes and Made Easy tests` },
     { v: lastMock ? tFmt(Number(lastMock.score), 2) + (lastMock.total == 100 ? "" : "/" + lastMock.total) : "–", l: "Latest mock score", s: lastMock ? `${esc(lastMock.name)}${lastMock.rank ? " · rank " + esc(lastMock.rank) : ""}` : "No full mock logged yet" },
     { v: best ? tFmt(tPct(best)) + "%" : "–", l: "Best mock", s: best ? esc(best.name) : "Target 80%" },
     { v: last5.length ? tFmt(avg(last5)) + "%" : "–", l: "Average, last 5 tests", s: avg(mocks.slice(-3)) != null ? `Last 3 mocks: ${tFmt(avg(mocks.slice(-3)))}%` : "" },
@@ -3807,15 +4058,18 @@ function renderTests() {
       const p = tPct(t);
       const att = (Number(t.correct) || 0) + (Number(t.wrong) || 0);
       const acc = att ? 100 * Number(t.correct) / att : null;
-      return `<tr><td class="num">${esc(t.date || "")}</td><td><b>${esc(t.name)}</b><div class="t-hint">${esc(T_TYPES[t.type] || "")}${t.subject && t.subject !== "Mixed" ? " · " + esc(t.subject) : ""}</div></td>
+      return `<tr><td class="num">${esc(t.date || "")}</td><td>${t.questions && t.questions.length ? `<a href="#" data-review="${t.id}" style="color:var(--text);font-weight:600">${esc(t.name)}</a>` : `<b>${esc(t.name)}</b>`}<div class="t-hint">${esc(T_TYPES[t.type] || "")}${t.subject && t.subject !== "Mixed" ? " · " + esc(t.subject) : ""}</div></td>
         <td><span class="t-src ${t.source === "GO Classes" ? "go" : t.source === "Made Easy" ? "me" : ""}">${esc(t.source || "Other")}</span></td>
         <td class="num">${t.score !== "" && t.score != null ? esc(t.score) + " / " + esc(t.total) : "–"}</td>
         <td class="num"><span class="t-pill" style="color:${tColor(p)};background:color-mix(in srgb, ${tColor(p)} 14%, transparent)">${p == null ? "–" : tFmt(p) + "%"}</span></td>
-        <td class="num">${esc(t.rank || "–")}${t.percentile ? `<div class="t-hint">${esc(t.percentile)} %ile</div>` : ""}</td>
+        <td class="num">${esc(t.rank || "–")}${t.rank && t.rankOf ? `<span class="t-hint"> / ${esc(t.rankOf)}</span>` : ""}${t.percentile ? `<div class="t-hint">${esc(t.percentile)} %ile</div>` : ""}</td>
         <td class="num">${acc == null ? "–" : tFmt(acc, 0) + "%"}</td>
         <td style="text-align:right;white-space:nowrap"><button class="btn ghost small" data-edit="${t.id}">Edit</button><button class="btn ghost small" data-del="${t.id}">Delete</button></td></tr>`;
     }).join("") + `</tbody></table>`
     : `<div class="t-empty">No tests yet. Tap Log a test after your next GO Classes or Made Easy test.</div>`;
+  $("t-list").querySelectorAll("[data-review]").forEach(a => a.addEventListener("click", (e) => {
+    e.preventDefault(); openTestReview(T_STATE.tests.find(t => t.id === a.dataset.review));
+  }));
   $("t-list").querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () =>
     openTestForm(T_STATE.tests.find(t => t.id === b.dataset.edit))));
   $("t-list").querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
@@ -3825,14 +4079,19 @@ function renderTests() {
   }));
 
   // Catalog
-  const groups = Array.from(new Set(GO_CATALOG.map(c => c.group)));
-  $("t-cat-tabs").innerHTML = groups.map(g => {
-    const items = GO_CATALOG.filter(c => c.group === g);
+  const srcCat = ALL_CATALOG.filter(c => c.source === T_STATE.catSource);
+  const groups = Array.from(new Set(srcCat.map(c => c.group)));
+  if (!groups.includes(T_STATE.catGroup)) T_STATE.catGroup = groups[0];
+  $("t-cat-tabs").innerHTML = ["GO Classes", "Made Easy"].map(src =>
+      `<button class="btn small ${src === T_STATE.catSource ? "primary" : ""}" data-src="${esc(src)}">${esc(src)}</button>`).join("") +
+    `<span style="width:10px"></span>` + groups.map(g => {
+    const items = srcCat.filter(c => c.group === g);
     const done = items.filter(c => tests.some(t => t.catalogName === c.name)).length;
     return `<button class="btn small ${g === T_STATE.catGroup ? "active" : ""}" data-g="${esc(g)}">${esc(g)} <span style="opacity:.7">${done}/${items.length}</span></button>`;
   }).join("");
+  $("t-cat-tabs").querySelectorAll("[data-src]").forEach(b => b.addEventListener("click", () => { T_STATE.catSource = b.dataset.src; T_STATE.catGroup = ""; renderTests(); }));
   $("t-cat-tabs").querySelectorAll("[data-g]").forEach(b => b.addEventListener("click", () => { T_STATE.catGroup = b.dataset.g; renderTests(); }));
-  $("t-cat").innerHTML = GO_CATALOG.filter(c => c.group === T_STATE.catGroup).map(c => {
+  $("t-cat").innerHTML = srcCat.filter(c => c.group === T_STATE.catGroup).map(c => {
     const t = tests.filter(x => x.catalogName === c.name).pop();
     const p = t ? tPct(t) : null;
     return `<div class="ti ${t ? "done" : ""}"><div class="nm">${esc(c.name)}<small>${esc(c.topics || T_TYPES[c.type])}</small></div>` +
@@ -3840,10 +4099,13 @@ function renderTests() {
       `<button class="btn small" data-log="${esc(c.name)}">${t ? "Edit" : "Log"}</button></div>`;
   }).join("");
   $("t-cat").querySelectorAll("[data-log]").forEach(b => b.addEventListener("click", () => {
-    const c = GO_CATALOG.find(x => x.name === b.dataset.log);
+    const c = ALL_CATALOG.find(x => x.name === b.dataset.log);
     const existing = T_STATE.tests.filter(x => x.catalogName === c.name).pop();
-    openTestForm(existing || { source: "GO Classes", name: c.name, catalogName: c.name, type: c.type, subject: c.subject });
+    openTestForm(existing || { source: c.source, name: c.name, catalogName: c.name, type: c.type, subject: c.subject });
   }));
+  $("t-ext").innerHTML = T_STATE.ext
+    ? `<span style="color:var(--green)">●</span> Test sync extension is on. Open a GO Classes result page and it shows up here.`
+    : `Want results to come in by themselves? <a href="pyq-test-sync.zip" download style="color:#a5b4fc">Download the test sync extension</a> for Edge, then load it from edge://extensions with Developer mode on.`;
 }
 
 /* Pull numbers out of a pasted result page or a result PDF's text. */
@@ -3891,14 +4153,14 @@ function openTestForm(t0) {
   wrap.innerHTML = `<div class="ask-card" role="dialog" aria-modal="true">
     <div class="ask-title">${isNew ? "Log a test" : "Edit test"}</div>
     <div class="t-drop" id="tf-drop">
-      <span>Fill in from your result: paste the result page text below, or drop the result PDF here.</span>
-      <button class="btn small" id="tf-pdf">Choose result PDF</button><input type="file" id="tf-file" accept="application/pdf" hidden>
+      <span>Fill in from your result: drop the saved result page (HTML) or result PDF here, or paste the page text below.</span>
+      <button class="btn small" id="tf-pdf">Choose file</button><input type="file" id="tf-file" accept="application/pdf,.html,.htm,text/html" hidden>
     </div>
     <div class="t-fgrid">
       <label class="full">Paste result text (optional)<textarea id="tf-paste" placeholder="Select all on the result page, copy, and paste here. Score, rank, percentile, correct and wrong are picked out."></textarea></label>
       <label>Source<select id="tf-source">${opt([["GO Classes","GO Classes"],["Made Easy","Made Easy"],["Other","Other"]], t.source)}</select></label>
       <label>Date<input type="date" id="tf-date" value="${f("date")}"></label>
-      <label class="full">Test name<input id="tf-name" list="tf-names" value="${f("name")}" placeholder="e.g. Full-Length Mock 3"><datalist id="tf-names">${GO_CATALOG.map(c => `<option value="${esc(c.name)}">`).join("")}</datalist></label>
+      <label class="full">Test name<input id="tf-name" list="tf-names" value="${f("name")}" placeholder="e.g. Full-Length Mock 3"><datalist id="tf-names">${ALL_CATALOG.map(c => `<option value="${esc(c.name)}">`).join("")}</datalist></label>
       <label>Type<select id="tf-type">${opt(Object.entries(T_TYPES), t.type)}</select></label>
       <label>Subject<select id="tf-subject">${opt(T_SUBJECTS.map(s => [s, s === "Mixed" ? "Mixed / full syllabus" : s]), t.subject)}</select></label>
       <label>Marks scored<input id="tf-score" inputmode="decimal" value="${f("score")}" placeholder="e.g. 52.33"></label>
@@ -3914,8 +4176,15 @@ function openTestForm(t0) {
       <button class="btn" data-a="cancel">Cancel</button><button class="btn primary" data-a="save">Save</button></div></div>`;
   document.body.appendChild(wrap);
   const g = (id) => wrap.querySelector("#" + id);
+  const extra = {};
   const apply = (o, from) => {
-    const map = { score: "tf-score", total: "tf-total", rank: "tf-rank", percentile: "tf-percentile", correct: "tf-correct", wrong: "tf-wrong" };
+    const map = { score: "tf-score", total: "tf-total", rank: "tf-rank", percentile: "tf-percentile", correct: "tf-correct", wrong: "tf-wrong", name: "tf-name" };
+    if (o.source && ["GO Classes", "Made Easy"].includes(o.source)) g("tf-source").value = o.source;
+    if (o.catalogName) o.name = o.catalogName;
+    if (o.type) g("tf-type").value = o.type;
+    if (o.subject && T_SUBJECTS.includes(o.subject)) g("tf-subject").value = o.subject;
+    for (const k of ["externalId", "split", "questions", "rankOf", "url", "takes", "avg", "highest", "top10", "attempted", "skipped", "time", "sourceName"]) if (o[k] != null && o[k] !== "") extra[k] = o[k];
+    if (o.name && o.name !== o.catalogName) extra.sourceName = o.name;
     const got = [];
     for (const [k, id] of Object.entries(map)) if (o[k] != null) { g(id).value = o[k]; got.push(k); }
     g("tf-msg").textContent = got.length ? `Filled ${got.join(", ")} from ${from}. Check them before saving.` : `Couldn't find scores in ${from}. Type them in.`;
@@ -3924,7 +4193,15 @@ function openTestForm(t0) {
   const usePdf = async (file) => {
     if (!file) return;
     g("tf-msg").textContent = "Reading the PDF…";
-    try { apply(parseResultText(await pdfText(file)), file.name); } catch (e) { g("tf-msg").textContent = "Couldn't read that PDF."; }
+    try {
+      if (/\.html?$/i.test(file.name) || file.type === "text/html") {
+        const doc = new DOMParser().parseFromString(await file.text(), "text/html");
+        const savedUrl = ((await file.text()).match(/saved from url=\(\d+\)(\S+?)\s*-->/) || [])[1] || "";
+        const o = PYQParse.goResults(doc, savedUrl) || PYQParse.meResult(doc, savedUrl) || PYQParse.goExam(doc, savedUrl) ||
+                  PYQParse.generic(doc.body ? doc.body.innerText || doc.body.textContent : "", doc.title);
+        apply(o || {}, file.name);
+      } else apply(parseResultText(await pdfText(file)), file.name);
+    } catch (e) { g("tf-msg").textContent = "Couldn't read that file."; }
   };
   g("tf-pdf").addEventListener("click", () => g("tf-file").click());
   g("tf-file").addEventListener("change", (e) => usePdf(e.target.files[0]));
@@ -3933,8 +4210,8 @@ function openTestForm(t0) {
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); usePdf(e.dataTransfer.files[0]); });
   g("tf-name").addEventListener("change", () => {
-    const c = GO_CATALOG.find(x => x.name === g("tf-name").value.trim());
-    if (c) { g("tf-type").value = c.type; g("tf-subject").value = c.subject; g("tf-source").value = "GO Classes"; }
+    const c = catalogFor(g("tf-source").value, g("tf-name").value.trim());
+    if (c) { g("tf-type").value = c.type; g("tf-subject").value = c.subject; g("tf-source").value = c.source; }
   });
   const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey); };
   const onKey = (e) => { if (e.key === "Escape") close(); };
@@ -3948,17 +4225,17 @@ function openTestForm(t0) {
     if (!name) { g("tf-msg").textContent = "Give the test a name."; return; }
     const total = parseFloat(g("tf-total").value), score = g("tf-score").value.trim();
     if (score && !(total > 0)) { g("tf-msg").textContent = "Enter what the test is out of."; return; }
-    const cat = GO_CATALOG.find(x => x.name === name);
+    const cat = catalogFor(g("tf-source").value, name);
     const rec = Object.assign(t, {
       id: t.id || ("t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
       source: g("tf-source").value, date: g("tf-date").value, name,
-      catalogName: g("tf-source").value === "GO Classes" && cat ? cat.name : null,
+      catalogName: cat && cat.source === g("tf-source").value ? cat.name : null,
       type: g("tf-type").value, subject: g("tf-subject").value,
       score: score === "" ? null : score, total: total > 0 ? total : null,
       correct: g("tf-correct").value.trim(), wrong: g("tf-wrong").value.trim(),
       rank: g("tf-rank").value.trim(), percentile: g("tf-percentile").value.trim(),
       weak: g("tf-weak").value.trim(), notes: g("tf-notes").value.trim(), updatedAt: nowISO(),
-    });
+    }, extra);
     if (isNew) T_STATE.tests.push(rec);
     else T_STATE.tests = T_STATE.tests.map(x => x.id === rec.id ? rec : x);
     await saveTests(); close(); renderTests();
@@ -3966,6 +4243,62 @@ function openTestForm(t0) {
   });
   setTimeout(() => g(t.name ? "tf-score" : "tf-name").focus(), 30);
 }
+
+
+/* The questions of a synced test: wrong and skipped first. */
+function openTestReview(t) {
+  if (!t) return;
+  const qs = (t.questions || []).slice().sort((a, b) => ({ wrong: 0, skipped: 1, correct: 2 }[a.status] ?? 3) - ({ wrong: 0, skipped: 1, correct: 2 }[b.status] ?? 3));
+  const col = { wrong: "var(--red)", skipped: "var(--gold)", correct: "var(--green)" };
+  const row = (q) => `<div style="border:1px solid var(--border2);border-left:3px solid ${col[q.status] || "var(--border)"};border-radius:9px;padding:9px 11px;margin-bottom:8px">
+      <div class="t-hint" style="display:flex;gap:8px;flex-wrap:wrap"><b style="color:var(--text)">Q${esc(q.n)}</b><span>${esc(q.status || "")}</span><span>${esc(q.type || "")}</span>
+        <span>${esc(q.subject || "")}</span><span>${esc(q.difficulty || "")}</span><span>${esc(q.time || "")}</span></div>
+      <div style="font-size:12.5px;margin:5px 0;color:var(--text)">${esc(q.text || "")}${(q.text || "").length >= 220 ? "…" : ""}</div>
+      <div class="t-hint">Your answer: <b style="color:var(--text)">${esc(q.yours || "–")}</b> · Correct: <b style="color:var(--text)">${esc(q.answer || "–")}</b>
+        ${/^https:\/\/gateoverflow\.in\/\d+$/.test(q.link || "") ? ` · <a href="${esc(q.link)}" target="_blank" rel="noopener" style="color:#a5b4fc">Discuss</a>` : ""}</div></div>`;
+  const stats = [t.rank && `Rank ${esc(t.rank)}${t.rankOf ? " of " + esc(t.rankOf) : ""}`, t.avg && `Average ${esc(t.avg)}`, t.top10 && `Top 10% average ${esc(t.top10)}`, t.highest && `Highest ${esc(t.highest)}`].filter(Boolean).join(" · ");
+  const wrong = qs.filter(q => q.status === "wrong").length, skipped = qs.filter(q => q.status === "skipped").length;
+  askChoice(t.name, `<div class="t-hint" style="margin-bottom:10px">${esc(t.score ?? "–")} / ${esc(t.total ?? "–")} · ${wrong} wrong · ${skipped} skipped${stats ? " · " + stats : ""}</div>
+    <div style="max-height:60vh;overflow-y:auto">${qs.map(row).join("")}</div>`, [{ label: "Close", value: null }]);
+  document.querySelector(".ask-wrap:last-of-type .ask-card")?.style.setProperty("width", "min(760px, 100%)");
+}
+
+/* Results that the test sync extension read from GO Classes or Made Easy pages. */
+async function importSyncedResults(items) {
+  await loadTests();
+  let added = 0, updated = 0;
+  const keys = [];
+  for (const it of items || []) {
+    if (!it || typeof it !== "object") continue;
+    keys.push(it.key);
+    const r = Object.assign({}, it.record || {});
+    const cat = catalogFor(r.source, r.catalogName || r.name);
+    const catalogName = cat && cat.source === r.source ? cat.name : null;
+    let t = (r.externalId && T_STATE.tests.find(x => x.externalId === r.externalId)) ||
+            (catalogName && T_STATE.tests.find(x => x.catalogName === catalogName && !x.externalId)) ||
+            T_STATE.tests.find(x => x.source === r.source && (x.sourceName || x.name) === r.name);
+    const fields = ["score", "total", "correct", "wrong", "skipped", "attempted", "rank", "rankOf", "percentile", "split", "questions", "url", "takes", "avg", "highest", "top10", "time", "externalId"];
+    if (!t) {
+      t = { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), source: r.source || "Other",
+            name: catalogName || r.name || "Untitled test", sourceName: r.name || "", catalogName,
+            type: (cat && cat.type) || r.type || "other", subject: (cat && cat.subject) || r.subject || "Mixed",
+            date: (it.capturedAt || nowISO()).slice(0, 10), weak: "", notes: "" };
+      T_STATE.tests.push(t); added++;
+    } else updated++;
+    for (const k of fields) if (r[k] != null && r[k] !== "" && !(Array.isArray(r[k]) && !r[k].length)) t[k] = r[k];
+    if (t.total != null) t.total = Number(t.total) || t.total;
+    t.updatedAt = nowISO();
+  }
+  await saveTests();
+  window.postMessage({ type: "pyq-app-ack", keys }, location.origin);
+  if ($("tests-view").classList.contains("active")) renderTests();
+  if (added || updated) toast(`Synced ${added + updated} test ${added + updated === 1 ? "result" : "results"} from the extension`);
+}
+window.addEventListener("message", (e) => {
+  if (e.source !== window || e.origin !== location.origin || !e.data || typeof e.data !== "object") return;
+  if (e.data.type === "pyq-ext-hello") { T_STATE.ext = true; if ($("tests-view").classList.contains("active")) renderTests(); }
+  if (e.data.type === "pyq-ext-results" && Array.isArray(e.data.items)) importSyncedResults(e.data.items);
+});
 
 $("btn-tests").addEventListener("click", openTests);
 $("tests-back").addEventListener("click", closeTests);
@@ -3977,6 +4310,7 @@ $("tests-add").addEventListener("click", () => openTestForm());
   await initNotes();
   initCountdown();
   await renderLibrary();
+  window.postMessage({ type: "pyq-app-ready" }, location.origin);
   syncAllPdfs();
   checkDueAndNotify();
   setInterval(checkDueAndNotify, 30 * 60 * 1000);
