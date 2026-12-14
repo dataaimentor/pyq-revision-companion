@@ -1782,13 +1782,15 @@ async function gotoDest(resolved) {
   // Convert PDF point y (origin bottom-left) to CSS y (origin top)
   let yCss = 0;
   if (resolved.y != null) {
-    let pdfPageHeight = s.baseH;
-    if (!pdfPageHeight) {
-      try { const p = await state.pdfDoc.getPage(n);
-            pdfPageHeight = p.getViewport({scale:1}).height; } catch(e) {}
-    }
-    if (pdfPageHeight) yCss = (pdfPageHeight - resolved.y) * state.scale;
+    try {
+      const p = await state.pdfDoc.getPage(n);
+      const vp = p.getViewport({ scale: state.scale, rotation: state.rotation });
+      yCss = vp.convertToViewportPoint(0, resolved.y)[1];
+    } catch(e) {}
   }
+  viewer.scrollTop = Math.max(0, s.shell.offsetTop - 20);
+  await new Promise(r => setTimeout(r, 60));
+  if (!s.rendered) await queueRender(s);
   viewer.scrollTop = Math.max(0, s.shell.offsetTop + yCss - 40);
   $("page-input").value = n;
   // Flash a highlight at the destination
@@ -1832,36 +1834,7 @@ async function renderLinks(slot, page) {
       const sourceY = Math.min(y1, y2);
       el.addEventListener("click", async (ev) => {
         ev.preventDefault(); ev.stopPropagation();
-        let r = resolved || await resolveDest(a.dest);
-        if (r && r.page) { await gotoDest(r); return; }
-        if (a.unsafeUrl) { window.open(a.unsafeUrl, "_blank", "noopener"); return; }
-        // Figure out what ID this link is about:
-        //   A) Forward direction: an "Answer key" button next to question X.Y.Z
-        //      → go to the Answer Keys page and find the row for X.Y.Z.
-        //   B) Reverse direction: the link is itself a question-id row (3.5.30) in an
-        //      Answer Keys table → find that question and jump to it.
-        const nearest = nearestQuestion(sourcePage, sourceY);
-        const linkText = await getTextInRect(sourcePage,
-          { left, top, w, h });
-        const idInLink = (linkText.match(/(\d+\.\d+\.\d+)/) || [])[1];
-        // Case B: link is on an Answer Keys page and encodes the question id
-        if (idInLink) {
-          const q = findQuestionById(idInLink);
-          if (q) { await scrollToYOnPage(q.page, q.y); return; }
-        }
-        // Case A: link sits next to a question — jump to its answer-keys row
-        const chosenId = (nearest && nearest.id) || idInLink;
-        if (chosenId) {
-          const ak = findNextAnswerKeysPage(sourcePage);
-          if (ak) {
-            const slot = state.pageSlots[ak-1];
-            if (slot && !slot.rendered) await queueRender(slot);
-            const y = await findTextYOnPage(ak, chosenId);
-            if (y != null) { await scrollToYOnPage(ak, y); return; }
-            gotoPageTop(ak); return;
-          }
-        }
-        if (nearest && nearest.explainUrl) window.open(nearest.explainUrl, "_blank", "noopener");
+        await followInternalLink(a, sourcePage, { left, top, w, h }, resolved);
       });
     } else {
       el.href = "#";
@@ -1869,6 +1842,105 @@ async function renderLinks(slot, page) {
     }
     slot.linklayer.appendChild(el);
   }
+}
+
+/* ---- Internal link following (Answer key buttons, answer-table rows) ----
+   Positions are read fresh from the page text at the current zoom, so they
+   stay right after zooming or reopening the PDF. */
+async function pageLinesNow(pageNum) {
+  const page = await state.pdfDoc.getPage(pageNum);
+  const vp = page.getViewport({ scale: state.scale, rotation: state.rotation });
+  const tc = await page.getTextContent();
+  const map = new Map();
+  for (const it of tc.items) {
+    if (!it.str || !it.str.trim()) continue;
+    const t = pdfjsLib.Util.transform(vp.transform, it.transform);
+    const key = Math.round(t[5] / 3);
+    if (!map.has(key)) map.set(key, { y: t[5], parts: [] });
+    map.get(key).parts.push({ x: t[4], s: it.str });
+  }
+  const lines = [];
+  for (const L of map.values()) {
+    L.parts.sort((a, b) => a.x - b.x);
+    lines.push({ y: L.y, parts: L.parts, text: L.parts.map(p => p.s).join(" ").replace(/\s+/g, " ").trim() });
+  }
+  lines.sort((a, b) => a.y - b.y);
+  return lines;
+}
+async function headingsNow(pageNum) {
+  const out = [];
+  for (const L of await pageLinesNow(pageNum)) {
+    const m = L.text.match(Q_RE);
+    if (m && isRealQuestionTitle(m[2])) out.push({ id: m[1], y: L.y });
+  }
+  return out;
+}
+/* The question an "Answer key" button belongs to: the last heading above it,
+   looking back across earlier pages for long questions. */
+async function questionAbove(pageNum, yTop) {
+  for (let p = pageNum, k = 0; p >= 1 && k < 4; p--, k++) {
+    const hs = await headingsNow(p);
+    const above = hs.filter(h => p < pageNum || h.y <= yTop + 4);
+    if (above.length) return above[above.length - 1];
+  }
+  return null;
+}
+/* Exact cell for `id` in an answer table on `pageNum` (not 3.5.1 inside 3.5.11). */
+async function findIdCell(pageNum, id) {
+  const re = new RegExp("(^|\\s)" + id.replace(/\./g, "\\.") + "(\\s|$)");
+  for (const L of await pageLinesNow(pageNum)) {
+    const m = L.text.match(Q_RE);
+    if (m && isRealQuestionTitle(m[2])) continue;   // a question heading, not a table cell
+    for (const part of L.parts) if (part.s.trim() === id) return L.y;
+    if (re.test(L.text)) return L.y;
+  }
+  return null;
+}
+async function findAnswerRow(id, sourcePage, destPage) {
+  const tried = new Set(), order = [];
+  const add = p => { if (p >= 1 && p <= state.pdfDoc.numPages && !tried.has(p)) { tried.add(p); order.push(p); } };
+  if (destPage) [destPage, destPage + 1, destPage - 1, destPage + 2].forEach(add);
+  const ak = findNextAnswerKeysPage(sourcePage - 1);
+  if (ak) for (let i = 0; i < 6; i++) add(ak + i);
+  for (const p of order) {
+    const y = await findIdCell(p, id);
+    if (y != null) return { page: p, y };
+  }
+  return null;
+}
+async function findQuestionHeading(id, hintPage) {
+  const cands = [];
+  const q = findQuestionById(id);
+  if (q) cands.push(q.page, q.page - 1, q.page + 1);
+  if (hintPage) cands.push(hintPage, hintPage - 1, hintPage + 1);
+  for (const p of cands) {
+    if (p < 1 || p > state.pdfDoc.numPages) continue;
+    const h = (await headingsNow(p)).find(h => h.id === id);
+    if (h) return { page: p, y: h.y };
+  }
+  return null;
+}
+async function followInternalLink(a, sourcePage, rect, resolved) {
+  let r = resolved;
+  try { if (!r) r = await resolveDest(a.dest); } catch(e) {}
+  const linkText = await getTextInRect(sourcePage, rect);
+  const idInLink = (linkText.match(/(\d+\.\d+\.\d+)/) || [])[1];
+  try {
+    if (idInLink && !/answer/i.test(linkText)) {
+      // A row in an answer table: open that question.
+      const hit = await findQuestionHeading(idInLink, r && r.page);
+      if (hit) { await scrollToYOnPage(hit.page, hit.y); return; }
+    } else {
+      // An "Answer key" button: find the row for the question it sits under.
+      const q = await questionAbove(sourcePage, rect.top);
+      if (q) {
+        const hit = await findAnswerRow(q.id, sourcePage, r && r.page);
+        if (hit) { await scrollToYOnPage(hit.page, hit.y); return; }
+      }
+    }
+  } catch(e) { console.warn("link follow", e); }
+  if (r && r.page) { await gotoDest(r); return; }
+  if (a.unsafeUrl) window.open(a.unsafeUrl, "_blank", "noopener");
 }
 
 /* Walk the PDF's outline once and collect every "Answer Keys" destination.
