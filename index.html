@@ -677,6 +677,57 @@
   #tests-view { flex-direction: column; background:
     radial-gradient(1100px 480px at 15% -10%, rgba(16,185,129,0.07), transparent 60%),
     radial-gradient(900px 500px at 90% 10%, rgba(99,102,241,0.08), transparent 60%), var(--bg); }
+  .p-presets { display: flex; gap: 10px; flex-wrap: wrap; }
+  .p-preset { flex: 1 1 200px; text-align: left; padding: 12px 14px; border-radius: 12px; cursor: pointer; color: var(--text);
+              background: var(--panel2); border: 1px solid var(--border); }
+  .p-preset:hover { border-color: rgba(124,124,255,0.5); }
+  .p-preset.active { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.18); }
+  .p-preset b { display: block; font-size: 13px; margin-bottom: 3px; }
+  .p-preset span { font-size: 11.5px; color: var(--muted); }
+  .p-color { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .p-color:first-child { border-top: none; }
+  .p-color .nm { width: 150px; flex: 0 0 auto; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .p-color .nm small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+  .p-color.off .p-gaps { opacity: .35; pointer-events: none; }
+  .p-dot { width: 10px; height: 10px; border-radius: 5px; flex: 0 0 auto; }
+  .p-gaps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; }
+  .p-gap { display: inline-flex; align-items: center; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); }
+  .p-gap input { width: 38px; background: transparent; border: none; color: var(--text); text-align: center; font: 600 13px/1 inherit; padding: 0 2px; -moz-appearance: textfield; }
+  .p-gap input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .p-gap .d { font-size: 10.5px; color: var(--muted); padding-right: 4px; }
+  .p-gap .x { width: 20px; height: 100%; display: grid; place-items: center; cursor: pointer; color: var(--muted); border-left: 1px solid var(--border); font-size: 11px; }
+  .p-gap .x:hover { color: #f87171; }
+  .p-add { height: 28px; width: 28px; border-radius: 8px; border: 1px dashed var(--border); background: none; color: var(--muted); cursor: pointer; }
+  .p-add:hover { color: var(--text); border-color: var(--accent); }
+  .p-arrow { color: var(--muted); font-size: 11px; }
+  .p-switch { position: relative; width: 34px; height: 20px; border-radius: 10px; background: rgba(255,255,255,0.14); cursor: pointer; flex: 0 0 auto; border: none; }
+  .p-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 7px; background: #fff; transition: left .15s; }
+  .p-switch.on { background: #10b981; }
+  .p-switch.on::after { left: 17px; }
+  .p-row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-end; }
+  .p-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+  .p-field input { width: 140px; height: 34px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); padding: 0 10px; font-size: 13px; }
+  .p-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .p-seg button { padding: 8px 14px; background: var(--panel2); color: var(--muted); border: none; cursor: pointer; font-size: 12.5px; }
+  .p-seg button + button { border-left: 1px solid var(--border); }
+  .p-seg button.active { background: rgba(99,102,241,0.22); color: var(--text); }
+  .p-subj { display: grid; grid-template-columns: minmax(160px, 1.1fr) auto minmax(0, 2fr); gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+  .p-subj:first-child { border-top: none; }
+  .p-subj .nm { font-size: 13px; font-weight: 600; }
+  .p-subj .nm small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .p-subj .p-seg button { padding: 6px 10px; font-size: 12px; }
+  .p-subj .custom { display: flex; flex-direction: column; gap: 6px; }
+  .p-subj .custom .line { display: flex; gap: 8px; align-items: center; }
+  .p-subj .note { font-size: 11.5px; color: var(--muted); }
+  .p-dirty { font-size: 12px; color: #fbbf24; margin-right: 6px; }
+  .p-bars { display: flex; align-items: flex-end; gap: 5px; height: 150px; padding-top: 14px; }
+  .p-bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; height: 100%; justify-content: flex-end; }
+  .p-bar .v { font-size: 10.5px; color: var(--muted); }
+  .p-bar .b { width: 100%; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #818cf8, #6366f1); min-height: 2px; }
+  .p-bar .b.over { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
+  .p-bar .l { font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .p-bar.today .l { color: var(--text); font-weight: 600; }
+  @media (max-width: 900px) { .p-subj { grid-template-columns: 1fr; } .p-color { flex-wrap: wrap; } }
   .tests-body { flex: 1; overflow-y: auto; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
   .t-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
   .t-kpi { background: linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--border);
@@ -752,6 +803,9 @@
       </div>
     </div>
     <span class="spacer"></span>
+    <button class="btn" id="btn-plan" title="Revision plan: gaps per colour and subject">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></svg>Revision plan
+    </button>
     <button class="btn" id="btn-tests" title="Test series scores">
       <svg class="ic" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>Tests
     </button>
@@ -848,6 +902,56 @@
 </div>
 
 <!-- ============ TESTS ============ -->
+<div id="plan-view" class="view">
+  <div class="lib-header">
+    <button class="btn ghost icon" id="plan-back" title="Back to library">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="brand">
+      <div class="brand-mark" style="background:linear-gradient(135deg,#10b981,#6366f1)">R</div>
+      <div>
+        <h1>Revision plan</h1>
+        <div class="sub">Choose when each colour and subject comes back for revision.</div>
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <span class="p-dirty hidden" id="p-dirty">Unsaved changes</span>
+    <button class="btn" id="plan-reset">Reset</button>
+    <button class="btn primary" id="plan-save">Save plan</button>
+  </div>
+  <div class="tests-body">
+    <div class="t-card">
+      <div class="section-head" style="margin:0 0 10px"><h3>Presets</h3><span class="section-sub">A starting point. You can still edit every gap below.</span></div>
+      <div class="p-presets" id="p-presets"></div>
+    </div>
+    <div class="t-grid2">
+      <div class="t-card">
+        <div class="section-head" style="margin:0 0 10px"><h3>Colours</h3><span class="section-sub">Days after you mark or revise a question. Click a number to change it.</span></div>
+        <div id="p-colors"></div>
+      </div>
+      <div class="t-card">
+        <div class="section-head" style="margin:0 0 10px"><h3>Next 14 days</h3><span class="section-sub" id="p-chart-sub"></span></div>
+        <div id="p-chart"></div>
+      </div>
+    </div>
+    <div class="t-card">
+      <div class="section-head" style="margin:0 0 10px"><h3>Daily limit and order</h3><span class="section-sub">Over the limit, the rest wait for the next day.</span></div>
+      <div class="p-row">
+        <label class="p-field">Questions a day<input type="number" id="p-cap" min="0" max="500" placeholder="No limit"></label>
+        <div class="p-field">Order
+          <div class="p-seg" id="p-order">
+            <button data-o="red">Red first</button><button data-o="oldest">Oldest due first</button><button data-o="subject">By subject</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="t-card">
+      <div class="section-head" style="margin:0 0 10px"><h3>Subjects</h3><span class="section-sub">Use the colour plan, give a subject its own gaps, or pause it.</span></div>
+      <div id="p-subjects"></div>
+    </div>
+  </div>
+</div>
+
 <div id="tests-view" class="view">
   <div class="lib-header">
     <button class="btn ghost icon" id="tests-back" title="Back to library">
@@ -1119,22 +1223,85 @@ const metaGet = async (k, d) => { const v = await dbGet("meta", k); return v ? v
 const metaSet = (k, v) => dbPut("meta", { key: k, value: v });
 
 /* -------- SR schedule -------- */
-const INTERVALS = { r:[1,3,7,14,30], b:[2,5,10,21], g:[3,7,14] };
-function schedFor(colors) {
-  if (colors.includes("r")) return INTERVALS.r;
-  if (colors.includes("b")) return INTERVALS.b;
-  if (colors.includes("g")) return INTERVALS.g;
+/* The revision plan: gaps in days for each colour, per-subject overrides,
+   a daily limit and the order due questions come in. Edited on the
+   Revision plan page; kept in localStorage (read synchronously) and meta. */
+const PLAN_PRESETS = {
+  default: { r: [1, 3, 7, 14, 30], b: [2, 5, 10, 21], g: [3, 7, 14] },
+  crunch:  { r: [1, 2, 4, 7, 12],  b: [1, 3, 6, 12],  g: [2, 5, 10] },
+  light:   { r: [2, 5, 12, 25, 45], b: [3, 8, 16, 30], g: [5, 12, 25] },
+};
+const PLAN_KEY = "pyq-rev-plan";
+function defaultPlan() {
+  const d = PLAN_PRESETS.default;
+  return { v: 1, colors: { r: { on: true, gaps: d.r.slice() }, b: { on: true, gaps: d.b.slice() }, g: { on: true, gaps: d.g.slice() } },
+           subjects: {}, cap: 0, order: "red" };
+}
+function cleanPlan(p) {
+  const d = defaultPlan();
+  if (!p || typeof p !== "object") return d;
+  const gapsOk = (g) => Array.isArray(g) ? g.map(Number).filter(n => n > 0 && n <= 365).map(Math.round).slice(0, 10) : null;
+  for (const c of ["r", "b", "g"]) {
+    const x = p.colors && p.colors[c];
+    if (x) { d.colors[c].on = x.on !== false; const g = gapsOk(x.gaps); if (g && g.length) d.colors[c].gaps = g; }
+  }
+  for (const [k, s] of Object.entries(p.subjects || {})) {
+    if (!s || !["default", "custom", "paused"].includes(s.mode)) continue;
+    const o = { mode: s.mode };
+    if (s.gaps) { o.gaps = {}; for (const c of ["r", "b", "g"]) { const g = gapsOk(s.gaps[c]); if (g && g.length) o.gaps[c] = g; } }
+    if (o.mode !== "default") d.subjects[k] = o;
+  }
+  d.cap = Math.max(0, Math.min(500, Math.round(+p.cap || 0)));
+  d.order = ["red", "oldest", "subject"].includes(p.order) ? p.order : "red";
+  return d;
+}
+let PLAN = (() => { try { return cleanPlan(JSON.parse(localStorage.getItem(PLAN_KEY))); } catch (e) { return defaultPlan(); } })();
+async function savePlan(p) {
+  PLAN = cleanPlan(p);
+  localStorage.setItem(PLAN_KEY, JSON.stringify(PLAN));
+  await metaSet("revPlan", PLAN);
+}
+/* The subject a mark sits in, when its PDF's outline is known. */
+function planSubjectOf(m) {
+  try { const idx = _oidxMem.get(m.pdfId); return idx && idx.subjects && idx.subjects.length ? locateMark(idx, m).subject : null; }
+  catch (e) { return null; }
+}
+function schedFor(colors, m, plan) {
+  plan = plan || PLAN;
+  const subj = m ? planSubjectOf(m) : null;
+  const sp = subj ? plan.subjects[subj] : null;
+  if (sp && sp.mode === "paused") return [];
+  for (const c of ["r", "b", "g"]) {
+    if (!colors.includes(c) || !plan.colors[c].on) continue;
+    if (sp && sp.mode === "custom" && sp.gaps && sp.gaps[c] && sp.gaps[c].length) return sp.gaps[c];
+    return plan.colors[c].gaps;
+  }
   return [];
 }
-function nextDue(m) {
+function nextDue(m, planArg) {
   if (!m.colors || !m.colors.length || m.done) return null;
-  const plan = schedFor(m.colors);
+  const plan = schedFor(m.colors, m, planArg);
   const start = new Date(m.scheduleStart || m.updatedAt || m.createdAt).getTime();
   const step = m.scheduleStep || 0;
   if (step >= plan.length) return null;
   return start + plan[step] * DAY_MS;
 }
 const isDue = (m) => { const d = nextDue(m); return d !== null && d <= Date.now(); };
+/* Due questions in plan order, cut to the daily limit. */
+function planSort(list, plan) {
+  plan = plan || PLAN;
+  const rank = (m) => m.colors.includes("r") ? 0 : m.colors.includes("b") ? 1 : 2;
+  const nd = (m) => nextDue(m, plan) || 0;
+  return list.slice().sort((a, b) =>
+    plan.order === "red" ? (rank(a) - rank(b)) || (nd(a) - nd(b))
+    : plan.order === "subject" ? String(planSubjectOf(a) || "").localeCompare(String(planSubjectOf(b) || "")) || (nd(a) - nd(b))
+    : nd(a) - nd(b));
+}
+function todaysBatch(list) {
+  const due = planSort(list.filter(isDue));
+  return PLAN.cap > 0 ? due.slice(0, PLAN.cap) : due;
+}
+const waitingCount = (list) => PLAN.cap > 0 ? Math.max(0, list.filter(isDue).length - PLAN.cap) : 0;
 
 /* -------- dot detection -------- */
 function classifyPixel(r, g, b) {
@@ -2362,11 +2529,16 @@ function toggleColor(qid, c) {
 }
 function toggleDone(qid) {
   const m = state.marks.get(qid); if (!m) return;
-  m.done = !m.done;
-  if (m.done && m.colors.length) {
-    m.scheduleStep = (m.scheduleStep||0) + 1;
+  if (m.colors.length && !m.done) {
+    /* Revised today: move to the next gap; finished only after the last one. */
+    const plan = schedFor(m.colors, m);
+    m.scheduleStep = (m.scheduleStep || 0) + 1;
     m.scheduleStart = nowISO();
-  }
+    m.lastRevised = nowISO();
+    m.revisions = (m.revisions || 0) + 1;
+    if (m.scheduleStep >= plan.length) { m.done = true; toast("Revised. That was its last review, so it's done."); }
+    else toast(`Revised. Next review in ${plan[m.scheduleStep]} ${plan[m.scheduleStep] === 1 ? "day" : "days"}.`);
+  } else m.done = !m.done;
   saveMark(m);
   refreshOverlaysAllRendered();
   applyFilter(state.currentFilter);
@@ -2573,7 +2745,7 @@ function applyFilter(f) {
   else if (f === "b") out = l.filter(m => m.colors.includes("b"));
   else if (f === "g") out = l.filter(m => m.colors.includes("g"));
   else if (f === "multi") out = l.filter(m => m.colors.length >= 2);
-  else if (f === "due") out = l.filter(isDue);
+  else if (f === "due") out = todaysBatch(l);
   else if (f === "done") out = l.filter(m => m.done);
   else if (f === "notdone") out = l.filter(m => isMarked(m) && !m.done);
   state.filtered = out;
@@ -2587,7 +2759,7 @@ function updateCounts() {
   $("c-b").textContent = l.filter(m => m.colors.includes("b")).length;
   $("c-g").textContent = l.filter(m => m.colors.includes("g")).length;
   $("c-multi").textContent = l.filter(m => m.colors.length >= 2).length;
-  $("c-due").textContent = l.filter(isDue).length;
+  $("c-due").textContent = todaysBatch(l).length;
   $("c-done").textContent = l.filter(m => m.done).length;
   $("c-notdone").textContent = l.filter(m => isMarked(m) && !m.done).length;
   $("c-marked").textContent = l.filter(isMarked).length;
@@ -3157,14 +3329,15 @@ function initCountdown() {
   inp.addEventListener("blur", () => setTimeout(() => inp.classList.add("hidden"), 200));
 }
 function updateDueBadge() {
-  const n = allMarkList().filter(isDue).length;
+  const n = todaysBatch(allMarkList()).length;
   const b = $("due-badge");
   if (n > 0) { b.style.display = ""; b.textContent = n; } else b.style.display = "none";
   renderDueList();
 }
 function renderDueList() {
   const el = $("due-list"); if (!el) return;
-  const dues = scopedMarks().filter(isDue);
+  const dues = todaysBatch(scopedMarks());
+  const waiting = waitingCount(scopedMarks());
   if (!dues.length) { el.innerHTML = `<p style="color:var(--muted);font-size:12px">Nothing due right now${state.subjectFilter && state.subjectFilter !== "__all" ? " in this subject" : ""}.</p>`; return; }
   el.innerHTML = "";
   // Group due questions by subject so each subject can be revised on its own
@@ -3192,6 +3365,8 @@ function renderDueList() {
     });
     frag.appendChild(g);
   }
+  if (waiting) { const w = document.createElement("p"); w.style.cssText = "color:var(--muted);font-size:11.5px;margin:8px 2px";
+    w.textContent = `${waiting} more ${waiting === 1 ? "is" : "are"} due but over your daily limit of ${PLAN.cap}. ${waiting === 1 ? "It moves" : "They move"} to tomorrow.`; frag.appendChild(w); }
   el.appendChild(frag);
 }
 
@@ -3330,9 +3505,10 @@ async function renderHub(pdfs, allMarks) {
   }));
 
   const rows = hub.subject === "__all" ? allRows : subjects.get(hub.subject);
+  const batch = new Set(todaysBatch(allRows.map(r => r.m)));
   // Filters
   const F = [
-    ["due", "Due", r => isDue(r.m), "var(--gold)"],
+    ["due", "Due", r => batch.has(r.m), "var(--gold)"],
     ["r", "Red", r => !r.m.done && r.m.colors.includes("r"), "var(--red)"],
     ["b", "Blue", r => !r.m.done && r.m.colors.includes("b"), "var(--blue)"],
     ["g", "Green", r => !r.m.done && r.m.colors.includes("g"), "var(--green)"],
@@ -3498,7 +3674,7 @@ async function exportAll() {
   const marks = await dbAll("marks");
   const pdfs = (await dbAll("pdfs")).map(p => ({id:p.id, name:p.name, size:p.size, pageCount:p.pageCount, addedAt:p.addedAt}));
   await download(`pyq-backup-${new Date().toISOString().slice(0,10)}.json`,
-                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", ""), tests: await metaGet("tests", []), testLinks: await metaGet("testLinks", {}) }, null, 2));
+                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", ""), tests: await metaGet("tests", []), testLinks: await metaGet("testLinks", {}), revPlan: PLAN }, null, 2));
 }
 async function importAll(data) {
   if (!data || !data.marks) throw new Error();
@@ -3518,6 +3694,11 @@ async function importAll(data) {
     const cur = await metaGet("tests", []), have = new Set(cur.map(t => t.id));
     for (const t of data.tests) if (t && t.id && !have.has(t.id)) cur.push(t);
     await metaSet("tests", cur);
+  }
+  if (data.revPlan && typeof data.revPlan === "object" &&
+      JSON.stringify(cleanPlan(data.revPlan)) !== JSON.stringify(PLAN) &&
+      await askYes("Use the revision plan from this backup?", "The backup has its own revision gaps and settings. Replace your current plan with them?", "Replace")) {
+    await savePlan(data.revPlan);
   }
   if (data.testLinks && typeof data.testLinks === "object") {
     const links = await metaGet("testLinks", {}) || {};
@@ -4591,9 +4772,170 @@ $("btn-tests").addEventListener("click", openTests);
 $("tests-back").addEventListener("click", closeTests);
 $("tests-add").addEventListener("click", () => openTestForm());
 
+
+/* ============ REVISION PLAN PAGE ============ */
+const P_UI = { draft: null, subjects: [], marks: [] };
+const P_COLORS = [["r", "Red", "New or very hard", "var(--red)"], ["b", "Blue", "Tricky or half solved", "var(--blue)"], ["g", "Green", "Needed a hint", "var(--green)"]];
+async function openPlan() {
+  $("library-view").classList.remove("active");
+  $("plan-view").classList.add("active");
+  P_UI.draft = JSON.parse(JSON.stringify(PLAN));
+  const pdfs = await dbAll("pdfs");
+  for (const p of pdfs) await getOutlineIndex(p);
+  const shelf = new Set(pdfs.map(p => p.id));
+  P_UI.marks = (await dbAll("marks")).filter(m => shelf.has(m.pdfId));
+  const count = new Map(), seen = [];
+  pdfs.forEach(p => (_oidxMem.get(p.id)?.subjects || []).forEach(s => { if (!seen.includes(s.title)) seen.push(s.title); }));
+  for (const m of P_UI.marks) {
+    if (!m.colors || !m.colors.length) continue;
+    const s = planSubjectOf(m); if (!s) continue;
+    count.set(s, (count.get(s) || 0) + 1);
+  }
+  for (const s of Object.keys(P_UI.draft.subjects)) if (!seen.includes(s)) seen.push(s);
+  P_UI.subjects = seen.map(s => ({ name: s, n: count.get(s) || 0 }));
+  setPlanDirty(false);
+  renderPlan();
+}
+async function closePlan() {
+  if (!$("p-dirty").classList.contains("hidden")) {
+    const v = await askChoice("Save your revision plan?", "You changed the plan and haven't saved it.",
+      [{ label: "Discard", value: "discard" }, { label: "Save", value: "save", cls: "primary" }]);
+    if (v === null) return;
+    if (v === "save") await doSavePlan();
+  }
+  $("plan-view").classList.remove("active");
+  $("library-view").classList.add("active");
+  renderLibrary();
+}
+function setPlanDirty(d) {
+  const same = JSON.stringify(cleanPlan(P_UI.draft)) === JSON.stringify(PLAN);
+  $("p-dirty").classList.toggle("hidden", !d || same);
+}
+function gapsEditor(gaps, key) {
+  return gaps.map((g, i) => (i ? `<span class="p-arrow">→</span>` : "") +
+    `<span class="p-gap"><input type="number" min="1" max="365" value="${g}" data-k="${key}" data-i="${i}" title="Days"><span class="d">d</span>${gaps.length > 1 ? `<span class="x" data-k="${key}" data-del="${i}" title="Remove this review">✕</span>` : ""}</span>`).join("") +
+    (gaps.length < 10 ? `<button class="p-add" data-k="${key}" data-add="1" title="Add a review">+</button>` : "");
+}
+/* key: "c:r" for a colour, "s:<subject>:r" for a subject's custom gaps */
+function gapsAt(key) {
+  const d = P_UI.draft;
+  if (key.startsWith("c:")) return d.colors[key.slice(2)].gaps;
+  const c = key.slice(-1), s = key.slice(2, -2);
+  const sp = d.subjects[s]; sp.gaps = sp.gaps || {};
+  if (!sp.gaps[c] || !sp.gaps[c].length) sp.gaps[c] = d.colors[c].gaps.slice();
+  return sp.gaps[c];
+}
+function renderPlan() {
+  const d = P_UI.draft;
+  const presetName = Object.keys(PLAN_PRESETS).find(k => ["r", "b", "g"].every(c => JSON.stringify(PLAN_PRESETS[k][c]) === JSON.stringify(d.colors[c].gaps)));
+  const pdesc = { default: ["Default", "Red 1, 3, 7, 14, 30 · Blue 2, 5, 10, 21 · Green 3, 7, 14"],
+                  crunch: ["Exam crunch", "Shorter gaps for the last weeks. Red 1, 2, 4, 7, 12"],
+                  light: ["Light", "Longer gaps when you're busy. Red 2, 5, 12, 25, 45"] };
+  $("p-presets").innerHTML = Object.keys(PLAN_PRESETS).map(k =>
+    `<button class="p-preset ${presetName === k ? "active" : ""}" data-preset="${k}"><b>${pdesc[k][0]}</b><span>${pdesc[k][1]}</span></button>`).join("");
+  $("p-colors").innerHTML = P_COLORS.map(([c, nm, sub, col]) =>
+    `<div class="p-color ${d.colors[c].on ? "" : "off"}">
+      <div class="nm"><button class="p-switch ${d.colors[c].on ? "on" : ""}" data-toggle="${c}" title="${d.colors[c].on ? "Turn off: this colour won't come up for revision" : "Turn on"}"></button>
+        <span class="p-dot" style="background:${col}"></span><div>${nm}<small>${d.colors[c].on ? sub : "Off · not revised"}</small></div></div>
+      <div class="p-gaps">${gapsEditor(d.colors[c].gaps, "c:" + c)}</div></div>`).join("");
+  $("p-cap").value = d.cap || "";
+  $("p-order").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.o === d.order));
+  $("p-subjects").innerHTML = P_UI.subjects.length ? P_UI.subjects.map(s => {
+    const sp = d.subjects[s.name] || { mode: "default" };
+    const seg = ["default", "custom", "paused"].map(m =>
+      `<button data-subj="${esc(s.name)}" data-mode="${m}" class="${sp.mode === m ? "active" : ""}">${{ default: "Colour plan", custom: "Own gaps", paused: "Paused" }[m]}</button>`).join("");
+    let right = `<div class="note">${sp.mode === "paused" ? "Not revised until you turn it back on. Its marks stay." : "Follows the colour gaps above."}</div>`;
+    if (sp.mode === "custom") right = `<div class="custom">` + P_COLORS.filter(([c]) => d.colors[c].on).map(([c, nm, , col]) => {
+      const g = (sp.gaps && sp.gaps[c] && sp.gaps[c].length) ? sp.gaps[c] : d.colors[c].gaps;
+      return `<div class="line"><span class="p-dot" style="background:${col}" title="${nm}"></span><div class="p-gaps">${gapsEditor(g, "s:" + s.name + ":" + c)}</div></div>`;
+    }).join("") + `</div>`;
+    return `<div class="p-subj"><div class="nm">${esc(s.name)}<small>${s.n} marked</small></div><div class="p-seg">${seg}</div>${right}</div>`;
+  }).join("") : `<div class="note" style="color:var(--muted);font-size:12.5px">Add a PDF with a table of contents and its subjects show up here.</div>`;
+  renderPlanChart();
+}
+function renderPlanChart() {
+  const plan = cleanPlan(P_UI.draft);
+  const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const counts = new Array(14).fill(0);
+  for (const m of P_UI.marks) {
+    const nd = nextDue(m, plan);
+    if (nd === null) continue;
+    const i = Math.max(0, Math.floor((nd - day0.getTime()) / DAY_MS));
+    if (i < 14) counts[i]++;
+  }
+  /* With a daily limit, what's over it waits for the next day. */
+  const shown = [], over = []; let carry = 0;
+  for (let i = 0; i < 14; i++) {
+    const want = counts[i] + carry;
+    const take = plan.cap > 0 ? Math.min(plan.cap, want) : want;
+    carry = want - take; shown.push(take); over.push(carry);
+  }
+  const max = Math.max(1, ...shown);
+  $("p-chart").innerHTML = `<div class="p-bars">` + shown.map((n, i) => {
+    const dt = new Date(day0.getTime() + i * DAY_MS);
+    const lab = i === 0 ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2) + " " + dt.getDate();
+    return `<div class="p-bar ${i === 0 ? "today" : ""}" title="${n} to revise${over[i] ? ` · ${over[i]} waiting` : ""}"><span class="v">${n}</span><div class="b ${plan.cap && n >= plan.cap && over[i] ? "over" : ""}" style="height:${Math.round(n / max * 100)}%"></div><span class="l">${lab}</span></div>`;
+  }).join("") + `</div>`;
+  const tot = shown.reduce((a, b) => a + b, 0);
+  $("p-chart-sub").textContent = `${tot} reviews over 14 days, about ${Math.round(tot / 14)} a day` + (over[13] ? ` · ${over[13]} still waiting at the end` : "");
+}
+async function doSavePlan() {
+  await savePlan(P_UI.draft);
+  P_UI.draft = JSON.parse(JSON.stringify(PLAN));
+  setPlanDirty(false);
+  toast("Revision plan saved");
+  updateDueBadgeSafe();
+}
+function updateDueBadgeSafe() { try { if (state.marks && $("due-badge")) updateDueBadge(); } catch (e) {} }
+(function bindPlan() {
+  const v = $("plan-view");
+  const changed = (rerender) => { setPlanDirty(true); if (rerender) renderPlan(); else renderPlanChart(); };
+  v.addEventListener("click", (e) => {
+    const t = e.target.closest("button, .x"); if (!t) return;
+    const d = P_UI.draft;
+    if (t.dataset.preset) { const p = PLAN_PRESETS[t.dataset.preset]; for (const c of ["r", "b", "g"]) d.colors[c].gaps = p[c].slice(); return changed(true); }
+    if (t.dataset.toggle) { d.colors[t.dataset.toggle].on = !d.colors[t.dataset.toggle].on; return changed(true); }
+    if (t.dataset.add) { const g = gapsAt(t.dataset.k); g.push(Math.min(365, (g[g.length - 1] || 1) * 2)); return changed(true); }
+    if (t.dataset.del != null) { const g = gapsAt(t.dataset.k); if (g.length > 1) g.splice(+t.dataset.del, 1); return changed(true); }
+    if (t.dataset.o) { d.order = t.dataset.o; return changed(true); }
+    if (t.dataset.mode) {
+      const s = t.dataset.subj;
+      if (t.dataset.mode === "default") delete d.subjects[s];
+      else d.subjects[s] = Object.assign(d.subjects[s] || {}, { mode: t.dataset.mode });
+      return changed(true);
+    }
+  });
+  v.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.id === "p-cap") { P_UI.draft.cap = Math.max(0, Math.round(+t.value || 0)); return changed(false); }
+    if (t.dataset.k && t.dataset.i != null) {
+      const n = Math.round(+t.value);
+      if (n >= 1 && n <= 365) { gapsAt(t.dataset.k)[+t.dataset.i] = n; changed(false); }
+    }
+  });
+  v.addEventListener("change", (e) => { if (e.target.dataset.k) renderPlan(); });
+  $("plan-back").addEventListener("click", closePlan);
+  $("plan-save").addEventListener("click", doSavePlan);
+  $("plan-reset").addEventListener("click", async () => {
+    if (!await askYes("Reset the revision plan?", "This puts back the default gaps, turns every colour on, clears subject settings and the daily limit. Nothing is saved until you press Save plan.", "Reset")) return;
+    P_UI.draft = defaultPlan(); changed(true);
+  });
+  $("btn-plan").addEventListener("click", openPlan);
+})();
+
 /* -------- Boot -------- */
 (async () => {
   await openDB();
+  if (!localStorage.getItem(PLAN_KEY)) { const mp = await metaGet("revPlan", null); if (mp) { PLAN = cleanPlan(mp); localStorage.setItem(PLAN_KEY, JSON.stringify(PLAN)); } }
+  try { for (const p of await dbAll("pdfs")) await getOutlineIndex(p); } catch (e) {}
+  /* Before Dec 15 2026, ticking Done took a question off its schedule.
+     Put those back so they come up at their next gap. */
+  if (!(await metaGet("doneFix1", false))) {
+    for (const m of await dbAll("marks")) {
+      if (m.done && m.colors && m.colors.length && (m.scheduleStep || 0) < schedFor(m.colors, m).length) { m.done = false; await dbPut("marks", m); }
+    }
+    await metaSet("doneFix1", true);
+  }
   await initNotes();
   initCountdown();
   await renderLibrary();
