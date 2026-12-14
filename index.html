@@ -640,6 +640,67 @@
   .ask-body { font-size: 13px; line-height: 1.55; color: var(--muted); }
   .ask-body b { color: var(--text); }
   .ask-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  /* ============ TESTS ============ */
+  #tests-view { flex-direction: column; background:
+    radial-gradient(1100px 480px at 15% -10%, rgba(16,185,129,0.07), transparent 60%),
+    radial-gradient(900px 500px at 90% 10%, rgba(99,102,241,0.08), transparent 60%), var(--bg); }
+  .tests-body { flex: 1; overflow-y: auto; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+  .t-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .t-kpi { background: linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--border);
+           border-radius: 14px; padding: 14px 16px; }
+  .t-kpi .v { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .t-kpi .l { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .t-kpi .s { font-size: 11px; color: var(--faint); margin-top: 6px; }
+  .t-card { background: linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--border);
+            border-radius: 14px; padding: 16px 18px; }
+  .t-grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+  @media (max-width: 1000px) { .t-grid2 { grid-template-columns: 1fr; } }
+  .t-chart svg { width: 100%; height: 220px; display: block; }
+  .t-chart .axis { stroke: var(--border); stroke-width: 1; }
+  .t-chart .goal { stroke: var(--gold); stroke-dasharray: 5 4; stroke-width: 1.2; }
+  .t-chart .ln { fill: none; stroke-width: 2; }
+  .t-chart text { fill: var(--faint); font-size: 10px; font-family: inherit; }
+  .t-legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+  .t-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px;
+                           margin-right: 6px; background: var(--c); vertical-align: -1px; }
+  .t-subj { display: flex; flex-direction: column; gap: 9px; }
+  .t-subj .row { display: grid; grid-template-columns: 130px 1fr 52px; gap: 10px; align-items: center; font-size: 12.5px; }
+  .t-subj .bar { height: 8px; background: var(--panel3); border-radius: 99px; overflow: hidden; }
+  .t-subj .bar i { display: block; height: 100%; border-radius: 99px; }
+  .t-subj .pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .t-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .t-table th { text-align: left; color: var(--faint); font-weight: 500; font-size: 11px; padding: 6px 8px;
+                border-bottom: 1px solid var(--border); }
+  .t-table td { padding: 8px; border-bottom: 1px solid var(--border2); vertical-align: middle; }
+  .t-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .t-table .num { font-variant-numeric: tabular-nums; }
+  .t-src { font-size: 10.5px; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .t-src.go { color: #86efac; border-color: rgba(16,185,129,0.4); }
+  .t-src.me { color: #93c5fd; border-color: rgba(59,130,246,0.4); }
+  .t-pill { display: inline-block; min-width: 46px; text-align: center; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+  .t-cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .t-cat { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .t-cat .ti { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border2);
+               border-radius: 9px; background: var(--panel2); font-size: 12px; }
+  .t-cat .ti .nm { flex: 1; min-width: 0; }
+  .t-cat .ti .nm small { display: block; color: var(--faint); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-cat .ti.done { border-color: rgba(16,185,129,0.35); }
+  .t-weak { display: flex; flex-wrap: wrap; gap: 6px; }
+  .t-weak span { font-size: 11.5px; padding: 3px 9px; border-radius: 99px; background: rgba(239,68,68,0.1);
+                 border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+  .t-empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+  .t-form .ask-card { width: min(640px, 100%); max-height: 92vh; overflow-y: auto; }
+  .t-fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 8px; }
+  .t-fgrid .full { grid-column: 1 / -1; }
+  .t-fgrid label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+  .t-fgrid input, .t-fgrid select, .t-fgrid textarea { background: var(--bg2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 13px; outline: none; }
+  .t-fgrid input:focus, .t-fgrid select:focus, .t-fgrid textarea:focus { border-color: var(--accent); }
+  .t-fgrid textarea { min-height: 70px; resize: vertical; }
+  .t-drop { border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--muted);
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .t-drop.over { border-color: var(--accent); background: rgba(99,102,241,0.06); }
+  .t-hint { font-size: 11px; color: var(--faint); }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -658,6 +719,9 @@
       </div>
     </div>
     <span class="spacer"></span>
+    <button class="btn" id="btn-tests" title="Test series scores">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>Tests
+    </button>
     <button class="btn" id="btn-notes" title="Rough notes">
       <svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>Rough notes
     </button>
@@ -747,6 +811,51 @@
         <button class="btn ghost small" id="notes-stamp" title="Add today's date">+ Date</button>
       </div>
     </aside>
+  </div>
+</div>
+
+<!-- ============ TESTS ============ -->
+<div id="tests-view" class="view">
+  <div class="lib-header">
+    <button class="btn ghost icon" id="tests-back" title="Back to library">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="brand">
+      <div class="brand-mark">T</div>
+      <div>
+        <h1>Test series</h1>
+        <div class="sub">Log every GO Classes and Made Easy test, see your trend, and find what to revise.</div>
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn primary" id="tests-add">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Log a test
+    </button>
+  </div>
+  <div class="tests-body">
+    <div class="t-kpis" id="t-kpis"></div>
+    <div class="t-grid2">
+      <div class="t-card t-chart">
+        <div class="section-head" style="margin:0 0 8px"><h3>Score trend</h3><span class="section-sub">Percent of total marks, with your 80% target</span></div>
+        <div id="t-chart"></div>
+        <div class="t-legend"><span style="--c:#8b5cf6">Full-length mocks</span><span style="--c:#10b981">Subject and topic tests</span><span style="--c:var(--gold)">Target 80%</span></div>
+      </div>
+      <div class="t-card">
+        <div class="section-head" style="margin:0 0 10px"><h3>By subject</h3><span class="section-sub">Average score</span></div>
+        <div class="t-subj" id="t-subj"></div>
+        <div class="section-head" style="margin:16px 0 8px"><h3>Weak topics</h3><span class="section-sub">From your test notes</span></div>
+        <div class="t-weak" id="t-weak"></div>
+      </div>
+    </div>
+    <div class="t-card">
+      <div class="section-head" style="margin:0 0 8px"><h3>Your tests</h3><span class="section-sub" id="t-count"></span></div>
+      <div id="t-list"></div>
+    </div>
+    <div class="t-card">
+      <div class="section-head" style="margin:0 0 8px"><h3>GO Classes test list</h3><span class="section-sub">From the GO Classes test series page. Tap Log after you take one.</span></div>
+      <div class="t-cat-tabs" id="t-cat-tabs"></div>
+      <div class="t-cat" id="t-cat"></div>
+    </div>
   </div>
 </div>
 
@@ -3161,7 +3270,7 @@ async function exportAll() {
   const marks = await dbAll("marks");
   const pdfs = (await dbAll("pdfs")).map(p => ({id:p.id, name:p.name, size:p.size, pageCount:p.pageCount, addedAt:p.addedAt}));
   await download(`pyq-backup-${new Date().toISOString().slice(0,10)}.json`,
-                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", "") }, null, 2));
+                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", ""), tests: await metaGet("tests", []) }, null, 2));
 }
 async function importAll(data) {
   if (!data || !data.marks) throw new Error();
@@ -3177,6 +3286,11 @@ async function importAll(data) {
   let adopted = 0;
   for (const p of shelf) adopted += await adoptOrphanMarks(p.id, p.name);
   if (adopted) toast(`Matched ${adopted} saved marks to your PDFs`);
+  if (Array.isArray(data.tests) && data.tests.length) {
+    const cur = await metaGet("tests", []), have = new Set(cur.map(t => t.id));
+    for (const t of data.tests) if (t && t.id && !have.has(t.id)) cur.push(t);
+    await metaSet("tests", cur);
+  }
   if (typeof data.roughNotes === "string" && data.roughNotes &&
       (!$("notes-text").value.trim() || await askYes("Replace rough notes?", "Replace your current rough notes with the ones in this backup?", "Replace"))) {
     await metaSet("roughNotes", data.roughNotes);
@@ -3565,6 +3679,297 @@ document.querySelectorAll(".rail .swatch").forEach(sw => sw.addEventListener("cl
   state.color = sw.dataset.color;
 }));
 $("btn-clear-annot").addEventListener("click", clearPageAnnotations);
+
+/* ============ TEST SERIES ============
+   Tests live in meta "tests" (an array). Scores are typed in, pasted from a
+   result page, or read from a result PDF. Nothing is fetched from the sites. */
+const T_SUBJECTS = ["Discrete Mathematics","Engineering Mathematics","Digital Logic","C Programming",
+  "Data Structures","Algorithms","Theory of Computation","Compiler Design","Computer Organization",
+  "Operating Systems","DBMS","Computer Networks","Aptitude","Mixed"];
+const T_TYPES = { full: "Full-length mock", mixed: "Mixed subjects", subject: "Subject test",
+  topic: "Topic test", aptitude: "Aptitude", rapid: "Rapid fire", other: "Other" };
+const GO_CATALOG = (() => {
+  const out = [];
+  const add = (group, subject, type, name, topics) => out.push({ group, subject, type, name, topics: topics || "" });
+  const sec = (subject, topics, subjCount) => {
+    topics.forEach((t, i) => add(subject, subject, "topic", `${subject} Topic Test ${i + 1}`, t));
+    for (let i = 1; i <= subjCount; i++) add(subject, subject, "subject", `${subject} Subject Test ${i}`, "Complete syllabus");
+  };
+  sec("Discrete Mathematics", ["Propositional and first-order logic", "Set theory, functions, relations, lattices", "Group theory", "Combinatorics", "Graph theory"], 3);
+  sec("Engineering Mathematics", ["Linear algebra", "Counting", "Bayes and conditional probability", "Complete probability", "Complete calculus"], 3);
+  sec("Digital Logic", ["Boolean algebra, minimization, number system", "Combinational circuits", "Sequential circuits", "Boolean algebra and minimization"], 3);
+  sec("DBMS", ["Normalization", "ER model, integrity constraints", "Queries, SQL, TRC, relational algebra", "Indexing, B and B+ trees", "Transactions"], 3);
+  sec("C Programming", ["", "", ""], 3);
+  sec("Data Structures", ["Linked list", "Asymptotic notations, loop time complexity", "Stack and queue", "Combinatorics in trees", "Hashing with probability"], 3);
+  sec("Algorithms", ["Divide and conquer", "Recurrence relations", "Greedy", "Dynamic programming"], 3);
+  sec("Theory of Computation", ["Finite automata", "Regular expressions", "CFG and PDA", "Closure properties, language classes", "Decidability", "Countability"], 3);
+  sec("Compiler Design", ["", "", ""], 2);
+  sec("Computer Organization", ["Basics, addressing modes, control unit", "Pipelining", "Cache memory", "I/O interfacing, magnetic disk"], 3);
+  sec("Operating Systems", ["Scheduling", "Synchronisation and deadlock", "Memory management", "File system, fork, system calls"], 3);
+  sec("Computer Networks", ["", "", "", ""], 3);
+  for (let i = 1; i <= 10; i++) add("Aptitude", "Aptitude", "aptitude", `Aptitude Test ${i}`, "Complete aptitude syllabus");
+  [["Discrete Mathematics", "Combinatorics", 2], ["Engineering Mathematics", "Linear algebra", 1], ["Digital Logic", "Digital logic", 1],
+   ["Computer Networks", "Computer networks", 2], ["Operating Systems", "Operating system", 1]]
+    .forEach(([s, t, n]) => { for (let i = 1; i <= n; i++) add("Rapid fire", s, "rapid", `Rapid Fire: ${t}${n > 1 ? " " + i : ""}`, t); });
+  [["Discrete + Engineering Maths"], ["CN + DBMS + TOC + CD"], ["OS + COA + Digital Logic"], ["C Programming + DSA"]]
+    .forEach(([t], i) => add("Mixed", "Mixed", "mixed", `Mixed Test ${i + 1}`, t));
+  for (let i = 1; i <= 25; i++) add("Full mocks", "Mixed", "full", `Full-Length Mock ${i}`, i === 18 ? "Pre-AIMT-1 Mock" : (i > 18 ? "Coming soon" : "Full GATE syllabus"));
+  return out;
+})();
+let T_STATE = { tests: [], catGroup: "Full mocks" };
+const tPct = (t) => (t.total > 0 && t.score != null && t.score !== "") ? (100 * Number(t.score) / Number(t.total)) : null;
+const tColor = (p) => p == null ? "var(--faint)" : p >= 80 ? "var(--green)" : p >= 60 ? "var(--blue)" : p >= 40 ? "var(--gold)" : "var(--red)";
+const tFmt = (n, d = 1) => (n == null || isNaN(n)) ? "–" : (Math.round(n * 10 ** d) / 10 ** d).toString();
+async function loadTests() { T_STATE.tests = await metaGet("tests", []); }
+async function saveTests() { await metaSet("tests", T_STATE.tests); }
+
+function openTests() {
+  $("library-view").classList.remove("active");
+  $("tests-view").classList.add("active");
+  loadTests().then(renderTests);
+}
+function closeTests() {
+  $("tests-view").classList.remove("active");
+  $("library-view").classList.add("active");
+}
+
+function renderTests() {
+  const tests = T_STATE.tests.slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const scored = tests.filter(t => tPct(t) != null);
+  const mocks = scored.filter(t => t.type === "full");
+  const last5 = scored.slice(-5);
+  const avg = (arr) => arr.length ? arr.reduce((s, t) => s + tPct(t), 0) / arr.length : null;
+  const best = mocks.length ? mocks.reduce((b, t) => tPct(t) > tPct(b) ? t : b) : null;
+  const lastMock = mocks[mocks.length - 1];
+  const doneCount = GO_CATALOG.filter(c => tests.some(t => t.catalogName === c.name)).length;
+  $("t-kpis").innerHTML = [
+    { v: tests.length, l: "Tests logged", s: `${doneCount} of ${GO_CATALOG.filter(c => c.topics !== "Coming soon").length} GO Classes tests` },
+    { v: lastMock ? tFmt(Number(lastMock.score), 2) + (lastMock.total == 100 ? "" : "/" + lastMock.total) : "–", l: "Latest mock score", s: lastMock ? `${esc(lastMock.name)}${lastMock.rank ? " · rank " + esc(lastMock.rank) : ""}` : "No full mock logged yet" },
+    { v: best ? tFmt(tPct(best)) + "%" : "–", l: "Best mock", s: best ? esc(best.name) : "Target 80%" },
+    { v: last5.length ? tFmt(avg(last5)) + "%" : "–", l: "Average, last 5 tests", s: avg(mocks.slice(-3)) != null ? `Last 3 mocks: ${tFmt(avg(mocks.slice(-3)))}%` : "" },
+  ].map(k => `<div class="t-kpi"><div class="v">${k.v}</div><div class="l">${k.l}</div><div class="s">${k.s}</div></div>`).join("");
+
+  // Trend chart
+  const W = 640, H = 220, L = 34, R = 10, T = 10, B = 24;
+  const xs = (i, n) => L + (n <= 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1));
+  const ys = (p) => T + (H - T - B) * (1 - Math.max(0, Math.min(100, p)) / 100);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  for (const g of [0, 25, 50, 75, 100]) svg += `<line class="axis" x1="${L}" x2="${W - R}" y1="${ys(g)}" y2="${ys(g)}" opacity="${g ? 0.5 : 1}"/><text x="4" y="${ys(g) + 3}">${g}%</text>`;
+  svg += `<line class="goal" x1="${L}" x2="${W - R}" y1="${ys(80)}" y2="${ys(80)}"/>`;
+  const series = [["#8b5cf6", scored.filter(t => t.type === "full")], ["#10b981", scored.filter(t => t.type !== "full")]];
+  const n = scored.length;
+  const idx = new Map(scored.map((t, i) => [t, i]));
+  for (const [c, arr] of series) {
+    if (!arr.length) continue;
+    const pts = arr.map(t => [xs(idx.get(t), n), ys(tPct(t))]);
+    if (pts.length > 1) svg += `<polyline class="ln" stroke="${c}" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+    arr.forEach((t, i) => svg += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="3.5" fill="${c}"><title>${esc(t.name)}: ${tFmt(tPct(t))}% (${esc(t.date || "")})</title></circle>`);
+  }
+  if (!n) svg += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" style="font-size:12px">Log a test to see your trend</text>`;
+  $("t-chart").innerHTML = svg + "</svg>";
+
+  // By subject (mixed and full mocks are left out unless they carry a subject split)
+  const bySub = new Map();
+  for (const t of scored) {
+    const parts = Array.isArray(t.split) && t.split.length ? t.split : (t.subject && t.subject !== "Mixed" ? [{ subject: t.subject, score: t.score, total: t.total }] : []);
+    for (const p of parts) {
+      if (!(p.total > 0)) continue;
+      const e = bySub.get(p.subject) || { s: 0, tot: 0, n: 0 };
+      e.s += Number(p.score) || 0; e.tot += Number(p.total); e.n++;
+      bySub.set(p.subject, e);
+    }
+  }
+  const subRows = Array.from(bySub.entries()).map(([k, e]) => [k, 100 * e.s / e.tot, e.n]).sort((a, b) => a[1] - b[1]);
+  $("t-subj").innerHTML = subRows.length ? subRows.map(([k, p, c]) =>
+    `<div class="row" title="${c} ${c === 1 ? "test" : "tests"}"><span>${esc(k)}</span><div class="bar"><i style="width:${Math.max(2, p)}%;background:${tColor(p)}"></i></div><span class="pct">${tFmt(p)}%</span></div>`).join("")
+    : `<div class="t-empty">Subject and topic tests show up here. Weakest subject comes first.</div>`;
+
+  // Weak topics
+  const weak = new Map();
+  for (const t of tests) for (const w of (t.weak || "").split(/[,;\n]+/).map(s => s.trim()).filter(Boolean)) {
+    const k = w.toLowerCase(); const e = weak.get(k) || { label: w, n: 0 }; e.n++; weak.set(k, e);
+  }
+  const weakArr = Array.from(weak.values()).sort((a, b) => b.n - a.n).slice(0, 24);
+  $("t-weak").innerHTML = weakArr.length ? weakArr.map(w => `<span>${esc(w.label)}${w.n > 1 ? " ×" + w.n : ""}</span>`).join("") +
+    ` <button class="btn small" id="t-weak-notes">Add to rough notes</button>`
+    : `<div class="t-empty">Add the topics you lost marks on when you log a test.</div>`;
+  $("t-weak-notes")?.addEventListener("click", async () => {
+    const line = `\n${new Date().toISOString().slice(0, 10)} · Weak topics from tests:\n` + weakArr.map(w => `- ${w.label}`).join("\n") + "\n";
+    const ta = $("notes-text"); ta.value = (ta.value || "") + line; ta.dispatchEvent(new Event("input"));
+    toast("Added to rough notes");
+  });
+
+  // Table, newest first
+  $("t-count").textContent = tests.length ? `${tests.length} logged` : "";
+  const rows = tests.slice().reverse();
+  $("t-list").innerHTML = rows.length ? `<table class="t-table"><thead><tr><th>Date</th><th>Test</th><th>Source</th><th class="num">Score</th><th class="num">%</th><th class="num">Rank</th><th class="num">Accuracy</th><th></th></tr></thead><tbody>` +
+    rows.map(t => {
+      const p = tPct(t);
+      const att = (Number(t.correct) || 0) + (Number(t.wrong) || 0);
+      const acc = att ? 100 * Number(t.correct) / att : null;
+      return `<tr><td class="num">${esc(t.date || "")}</td><td><b>${esc(t.name)}</b><div class="t-hint">${esc(T_TYPES[t.type] || "")}${t.subject && t.subject !== "Mixed" ? " · " + esc(t.subject) : ""}</div></td>
+        <td><span class="t-src ${t.source === "GO Classes" ? "go" : t.source === "Made Easy" ? "me" : ""}">${esc(t.source || "Other")}</span></td>
+        <td class="num">${t.score !== "" && t.score != null ? esc(t.score) + " / " + esc(t.total) : "–"}</td>
+        <td class="num"><span class="t-pill" style="color:${tColor(p)};background:color-mix(in srgb, ${tColor(p)} 14%, transparent)">${p == null ? "–" : tFmt(p) + "%"}</span></td>
+        <td class="num">${esc(t.rank || "–")}${t.percentile ? `<div class="t-hint">${esc(t.percentile)} %ile</div>` : ""}</td>
+        <td class="num">${acc == null ? "–" : tFmt(acc, 0) + "%"}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn ghost small" data-edit="${t.id}">Edit</button><button class="btn ghost small" data-del="${t.id}">Delete</button></td></tr>`;
+    }).join("") + `</tbody></table>`
+    : `<div class="t-empty">No tests yet. Tap Log a test after your next GO Classes or Made Easy test.</div>`;
+  $("t-list").querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () =>
+    openTestForm(T_STATE.tests.find(t => t.id === b.dataset.edit))));
+  $("t-list").querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+    const t = T_STATE.tests.find(x => x.id === b.dataset.del);
+    if (!t || !(await askYes("Delete this test?", `Remove <b>${esc(t.name)}</b> from your log?`, "Delete"))) return;
+    T_STATE.tests = T_STATE.tests.filter(x => x.id !== t.id); await saveTests(); renderTests();
+  }));
+
+  // Catalog
+  const groups = Array.from(new Set(GO_CATALOG.map(c => c.group)));
+  $("t-cat-tabs").innerHTML = groups.map(g => {
+    const items = GO_CATALOG.filter(c => c.group === g);
+    const done = items.filter(c => tests.some(t => t.catalogName === c.name)).length;
+    return `<button class="btn small ${g === T_STATE.catGroup ? "active" : ""}" data-g="${esc(g)}">${esc(g)} <span style="opacity:.7">${done}/${items.length}</span></button>`;
+  }).join("");
+  $("t-cat-tabs").querySelectorAll("[data-g]").forEach(b => b.addEventListener("click", () => { T_STATE.catGroup = b.dataset.g; renderTests(); }));
+  $("t-cat").innerHTML = GO_CATALOG.filter(c => c.group === T_STATE.catGroup).map(c => {
+    const t = tests.filter(x => x.catalogName === c.name).pop();
+    const p = t ? tPct(t) : null;
+    return `<div class="ti ${t ? "done" : ""}"><div class="nm">${esc(c.name)}<small>${esc(c.topics || T_TYPES[c.type])}</small></div>` +
+      (t ? `<span class="t-pill" style="color:${tColor(p)}">${p == null ? "done" : tFmt(p) + "%"}</span>` : "") +
+      `<button class="btn small" data-log="${esc(c.name)}">${t ? "Edit" : "Log"}</button></div>`;
+  }).join("");
+  $("t-cat").querySelectorAll("[data-log]").forEach(b => b.addEventListener("click", () => {
+    const c = GO_CATALOG.find(x => x.name === b.dataset.log);
+    const existing = T_STATE.tests.filter(x => x.catalogName === c.name).pop();
+    openTestForm(existing || { source: "GO Classes", name: c.name, catalogName: c.name, type: c.type, subject: c.subject });
+  }));
+}
+
+/* Pull numbers out of a pasted result page or a result PDF's text. */
+function parseResultText(txt) {
+  const out = {};
+  const s = txt.replace(/\u00a0/g, " ").replace(/(\d),(\d{3})/g, "$1$2");
+  const num = "(-?\\d+(?:\\.\\d+)?)";
+  const grab = (labels, re2) => {
+    for (const lb of labels) {
+      const m = s.match(new RegExp(lb + "[^\\d\\-]{0,25}" + num + (re2 || ""), "i"));
+      if (m) return m;
+    }
+    return null;
+  };
+  let m = grab(["marks obtained", "your score", "total score", "score", "marks scored", "net marks", "total marks obtained"], "(?:\\s*(?:/|out of)\\s*(\\d+(?:\\.\\d+)?))?");
+  if (m) { out.score = m[1]; if (m[2]) out.total = m[2]; }
+  if (!out.total) { const t = grab(["maximum marks", "max\\.? marks", "total marks", "out of"]); if (t && Number(t[1]) >= (Number(out.score) || 0)) out.total = t[1]; }
+  const r = grab(["all india rank", "\\bair\\b", "overall rank", "your rank", "\\brank"]); if (r) out.rank = r[1];
+  const pc = grab(["percentile"]); if (pc) out.percentile = pc[1];
+  const c = grab(["\\bcorrect answers?", "\\bcorrect questions?", "\\bcorrect", "\\bright answers?"]); if (c) out.correct = c[1];
+  const w = grab(["incorrect answers?", "wrong answers?", "\\bincorrect", "\\bwrong"]); if (w) out.wrong = w[1];
+  const a = grab(["attempted", "questions attempted"]); if (a) out.attempted = a[1];
+  const tt = grab(["time taken", "time spent"], "\\s*(?:min|minutes|m)?"); if (tt) out.time = tt[1];
+  return out;
+}
+async function pdfText(file) {
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  let txt = "";
+  for (let i = 1; i <= Math.min(doc.numPages, 6); i++) {
+    const tc = await (await doc.getPage(i)).getTextContent();
+    let lastY = null;
+    for (const it of tc.items) { const y = it.transform[5]; txt += (lastY != null && Math.abs(y - lastY) > 4 ? "\n" : " ") + it.str; lastY = y; }
+    txt += "\n";
+  }
+  return txt;
+}
+
+function openTestForm(t0) {
+  const t = Object.assign({ source: "GO Classes", type: "full", subject: "Mixed", date: new Date().toISOString().slice(0, 10), total: 100 }, t0 || {});
+  const isNew = !t.id;
+  const wrap = document.createElement("div");
+  wrap.className = "ask-wrap t-form";
+  const opt = (arr, v) => arr.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const f = (k) => esc(t[k] == null ? "" : t[k]);
+  wrap.innerHTML = `<div class="ask-card" role="dialog" aria-modal="true">
+    <div class="ask-title">${isNew ? "Log a test" : "Edit test"}</div>
+    <div class="t-drop" id="tf-drop">
+      <span>Fill in from your result: paste the result page text below, or drop the result PDF here.</span>
+      <button class="btn small" id="tf-pdf">Choose result PDF</button><input type="file" id="tf-file" accept="application/pdf" hidden>
+    </div>
+    <div class="t-fgrid">
+      <label class="full">Paste result text (optional)<textarea id="tf-paste" placeholder="Select all on the result page, copy, and paste here. Score, rank, percentile, correct and wrong are picked out."></textarea></label>
+      <label>Source<select id="tf-source">${opt([["GO Classes","GO Classes"],["Made Easy","Made Easy"],["Other","Other"]], t.source)}</select></label>
+      <label>Date<input type="date" id="tf-date" value="${f("date")}"></label>
+      <label class="full">Test name<input id="tf-name" list="tf-names" value="${f("name")}" placeholder="e.g. Full-Length Mock 3"><datalist id="tf-names">${GO_CATALOG.map(c => `<option value="${esc(c.name)}">`).join("")}</datalist></label>
+      <label>Type<select id="tf-type">${opt(Object.entries(T_TYPES), t.type)}</select></label>
+      <label>Subject<select id="tf-subject">${opt(T_SUBJECTS.map(s => [s, s === "Mixed" ? "Mixed / full syllabus" : s]), t.subject)}</select></label>
+      <label>Marks scored<input id="tf-score" inputmode="decimal" value="${f("score")}" placeholder="e.g. 52.33"></label>
+      <label>Out of<input id="tf-total" inputmode="decimal" value="${f("total")}"></label>
+      <label>Correct<input id="tf-correct" inputmode="numeric" value="${f("correct")}"></label>
+      <label>Wrong<input id="tf-wrong" inputmode="numeric" value="${f("wrong")}"></label>
+      <label>Rank<input id="tf-rank" value="${f("rank")}"></label>
+      <label>Percentile<input id="tf-percentile" inputmode="decimal" value="${f("percentile")}"></label>
+      <label class="full">Topics you lost marks on (comma separated)<input id="tf-weak" value="${f("weak")}" placeholder="e.g. cache mapping, LR parsing, conditional probability"></label>
+      <label class="full">Notes<textarea id="tf-notes" placeholder="Silly mistakes, time issues, what to redo">${f("notes")}</textarea></label>
+    </div>
+    <div class="ask-actions"><span class="t-hint" id="tf-msg" style="margin-right:auto"></span>
+      <button class="btn" data-a="cancel">Cancel</button><button class="btn primary" data-a="save">Save</button></div></div>`;
+  document.body.appendChild(wrap);
+  const g = (id) => wrap.querySelector("#" + id);
+  const apply = (o, from) => {
+    const map = { score: "tf-score", total: "tf-total", rank: "tf-rank", percentile: "tf-percentile", correct: "tf-correct", wrong: "tf-wrong" };
+    const got = [];
+    for (const [k, id] of Object.entries(map)) if (o[k] != null) { g(id).value = o[k]; got.push(k); }
+    g("tf-msg").textContent = got.length ? `Filled ${got.join(", ")} from ${from}. Check them before saving.` : `Couldn't find scores in ${from}. Type them in.`;
+  };
+  g("tf-paste").addEventListener("input", () => { const v = g("tf-paste").value; if (v.trim().length > 20) apply(parseResultText(v), "the pasted text"); });
+  const usePdf = async (file) => {
+    if (!file) return;
+    g("tf-msg").textContent = "Reading the PDF…";
+    try { apply(parseResultText(await pdfText(file)), file.name); } catch (e) { g("tf-msg").textContent = "Couldn't read that PDF."; }
+  };
+  g("tf-pdf").addEventListener("click", () => g("tf-file").click());
+  g("tf-file").addEventListener("change", (e) => usePdf(e.target.files[0]));
+  const drop = g("tf-drop");
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); usePdf(e.dataTransfer.files[0]); });
+  g("tf-name").addEventListener("change", () => {
+    const c = GO_CATALOG.find(x => x.name === g("tf-name").value.trim());
+    if (c) { g("tf-type").value = c.type; g("tf-subject").value = c.subject; g("tf-source").value = "GO Classes"; }
+  });
+  const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  wrap.addEventListener("click", async (e) => {
+    if (e.target === wrap) return close();
+    const a = e.target.closest("button")?.dataset.a;
+    if (a === "cancel") return close();
+    if (a !== "save") return;
+    const name = g("tf-name").value.trim();
+    if (!name) { g("tf-msg").textContent = "Give the test a name."; return; }
+    const total = parseFloat(g("tf-total").value), score = g("tf-score").value.trim();
+    if (score && !(total > 0)) { g("tf-msg").textContent = "Enter what the test is out of."; return; }
+    const cat = GO_CATALOG.find(x => x.name === name);
+    const rec = Object.assign(t, {
+      id: t.id || ("t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      source: g("tf-source").value, date: g("tf-date").value, name,
+      catalogName: g("tf-source").value === "GO Classes" && cat ? cat.name : null,
+      type: g("tf-type").value, subject: g("tf-subject").value,
+      score: score === "" ? null : score, total: total > 0 ? total : null,
+      correct: g("tf-correct").value.trim(), wrong: g("tf-wrong").value.trim(),
+      rank: g("tf-rank").value.trim(), percentile: g("tf-percentile").value.trim(),
+      weak: g("tf-weak").value.trim(), notes: g("tf-notes").value.trim(), updatedAt: nowISO(),
+    });
+    if (isNew) T_STATE.tests.push(rec);
+    else T_STATE.tests = T_STATE.tests.map(x => x.id === rec.id ? rec : x);
+    await saveTests(); close(); renderTests();
+    toast(isNew ? "Test logged" : "Test updated");
+  });
+  setTimeout(() => g(t.name ? "tf-score" : "tf-name").focus(), 30);
+}
+
+$("btn-tests").addEventListener("click", openTests);
+$("tests-back").addEventListener("click", closeTests);
+$("tests-add").addEventListener("click", () => openTestForm());
 
 /* -------- Boot -------- */
 (async () => {
