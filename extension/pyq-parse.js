@@ -130,7 +130,7 @@ var PYQParse = (function () {
     const title = T(doc.querySelector("h1")) || doc.title.replace(/\s*-\s*GATE Overflow.*$/i, "");
     const [rank, of] = T(rankEl).split("/").map(s => s.trim());
     return {
-      externalId: "go:" + m[1], name: title,
+      externalId: "go:" + m[1], name: title, source: /go\s*classes/i.test(title) ? "GO Classes" : "GATE Overflow",
       rank, rankOf: of || "",
       score: marks.split("/")[0] ? num(marks.split("/")[0]) : "", total: marks.split("/")[1] ? num(marks.split("/")[1]) : "",
       takes: stat("total takes"), avg: stat("avg"), highest: stat("highest"), top10: stat("top 10"),

@@ -3728,6 +3728,8 @@ const GO_CATALOG = (() => {
    They only read the page you have open; nothing is sent anywhere. */
 /* PYQ test-result parsers, shared by the PYQ app and the browser extension.
    They only read the page you have open; nothing is sent anywhere. */
+/* PYQ test-result parsers, shared by the PYQ app and the browser extension.
+   They only read the page you have open; nothing is sent anywhere. */
 const PYQParse = (function () {
   const T = (el) => (el ? (el.textContent || "").replace(/\s+/g, " ").trim() : "");
   const num = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(?:\.\d+)?/); return m ? m[0] : ""; };
@@ -3858,7 +3860,7 @@ const PYQParse = (function () {
     const title = T(doc.querySelector("h1")) || doc.title.replace(/\s*-\s*GATE Overflow.*$/i, "");
     const [rank, of] = T(rankEl).split("/").map(s => s.trim());
     return {
-      externalId: "go:" + m[1], name: title,
+      externalId: "go:" + m[1], name: title, source: /go\s*classes/i.test(title) ? "GO Classes" : "GATE Overflow",
       rank, rankOf: of || "",
       score: marks.split("/")[0] ? num(marks.split("/")[0]) : "", total: marks.split("/")[1] ? num(marks.split("/")[1]) : "",
       takes: stat("total takes"), avg: stat("avg"), highest: stat("highest"), top10: stat("top 10"),
@@ -3987,7 +3989,21 @@ async function saveLinks() { await metaSet("testLinks", T_STATE.links); }
 const tPct = (t) => (t.total > 0 && t.score != null && t.score !== "") ? (100 * Number(t.score) / Number(t.total)) : null;
 const tColor = (p) => p == null ? "var(--faint)" : p >= 80 ? "var(--green)" : p >= 60 ? "var(--blue)" : p >= 40 ? "var(--gold)" : "var(--red)";
 const tFmt = (n, d = 1) => (n == null || isNaN(n)) ? "–" : (Math.round(n * 10 ** d) / 10 ** d).toString();
-async function loadTests() { T_STATE.tests = await metaGet("tests", []); T_STATE.links = await metaGet("testLinks", {}) || {}; }
+/* Tests saved under their long site name, or as "Other", get their catalog name. */
+function tidyTests(list) {
+  let n = 0;
+  for (const t of list) {
+    if (t.catalogName) continue;
+    const src = t.source && t.source !== "Other" ? t.source : undefined;
+    const cat = catalogFor(src, t.sourceName || t.name);
+    if (!cat || (src && cat.source !== src)) continue;
+    if (!t.sourceName) t.sourceName = t.name;
+    Object.assign(t, { catalogName: cat.name, name: cat.name, source: cat.source, type: cat.type, subject: cat.subject });
+    n++;
+  }
+  return n;
+}
+async function loadTests() { T_STATE.tests = await metaGet("tests", []); if (tidyTests(T_STATE.tests)) await metaSet("tests", T_STATE.tests); T_STATE.links = await metaGet("testLinks", {}) || {}; }
 async function saveTests() { await metaSet("tests", T_STATE.tests); }
 
 function openTests() {
@@ -4301,6 +4317,7 @@ async function importSyncedResults(items) {
     keys.push(it.key);
     const r = Object.assign({}, it.record || {});
     const cat = catalogFor(r.source, r.catalogName || r.name);
+    if (!r.source && cat) r.source = cat.source;
     const catalogName = cat && cat.source === r.source ? cat.name : null;
     const examUrl = /^https:\/\/gateoverflow\.in\/exam\/\d+$/.test(r.url || "") ? r.url : null;
     if (catalogName && examUrl && T_STATE.links[catalogName] !== examUrl) { T_STATE.links[catalogName] = examUrl; linksChanged++; }
@@ -4316,6 +4333,10 @@ async function importSyncedResults(items) {
             date: (it.capturedAt || nowISO()).slice(0, 10), weak: "", notes: "" };
       T_STATE.tests.push(t); added++;
     } else updated++;
+    if (catalogName && !t.catalogName) {
+      if (!t.sourceName) t.sourceName = t.name;
+      Object.assign(t, { catalogName, name: catalogName, source: cat.source, type: cat.type, subject: cat.subject });
+    }
     for (const k of fields) if (r[k] != null && r[k] !== "" && !(Array.isArray(r[k]) && !r[k].length)) t[k] = r[k];
     if (t.total != null) t.total = Number(t.total) || t.total;
     t.updatedAt = nowISO();
