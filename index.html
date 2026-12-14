@@ -630,7 +630,7 @@
   .study-timer.low { color: #fca5a5; background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.6); animation: stPulse 1s ease-in-out infinite; }
   .study-timer.paused { opacity: .7; }
   @keyframes stPulse { 50% { box-shadow: 0 0 0 4px rgba(239,68,68,0.15); } }
-  .st-pop { position: absolute; top: 38px; right: 0; z-index: 60; width: 236px; padding: 12px; border-radius: 12px;
+  .st-pop { position: fixed; z-index: 10000; width: 236px; padding: 12px; border-radius: 12px;
     background: #161a24; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 16px 40px rgba(0,0,0,.5); }
   .st-pop-title { font-size: 12px; font-weight: 600; color: #aeb4c2; margin-bottom: 8px; }
   .st-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
@@ -2967,6 +2967,10 @@ function stShowPop(show) {
   const pop = $("st-pop"); if (!pop) return;
   pop.classList.toggle("hidden", !show);
   if (!show) return;
+  /* The pop lives on <body> so it sits above the PDF; place it under the button. */
+  const r = $("study-timer").getBoundingClientRect();
+  pop.style.top = (r.bottom + 8) + "px";
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - 244, r.left)) + "px";
   $("st-pop-title").textContent = ST ? (ST.paused ? "Timer paused" : "Timer running") + " · or start a new one" : "Set a timer";
   $("st-running").classList.toggle("hidden", !ST);
   $("st-pause").textContent = ST && ST.paused ? "Resume" : "Pause";
@@ -2974,6 +2978,8 @@ function stShowPop(show) {
 }
 function initStudyTimer() {
   if (!$("study-timer")) return;
+  document.body.appendChild($("st-pop"));
+  window.addEventListener("resize", () => stShowPop(false));
   $("st-presets").innerHTML = [5, 10, 15, 25, 30, 45, 60, 90, 180].map(m =>
     `<button class="btn small" data-min="${m}">${m >= 60 && m % 60 === 0 ? m / 60 + " h" : m + " min"}</button>`).join("");
   $("study-timer").addEventListener("click", (e) => { e.stopPropagation(); stShowPop($("st-pop").classList.contains("hidden")); });
