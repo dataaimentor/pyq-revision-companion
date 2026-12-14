@@ -3271,7 +3271,7 @@ async function exportAll() {
   const marks = await dbAll("marks");
   const pdfs = (await dbAll("pdfs")).map(p => ({id:p.id, name:p.name, size:p.size, pageCount:p.pageCount, addedAt:p.addedAt}));
   await download(`pyq-backup-${new Date().toISOString().slice(0,10)}.json`,
-                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", ""), tests: await metaGet("tests", []) }, null, 2));
+                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", ""), tests: await metaGet("tests", []), testLinks: await metaGet("testLinks", {}) }, null, 2));
 }
 async function importAll(data) {
   if (!data || !data.marks) throw new Error();
@@ -3291,6 +3291,11 @@ async function importAll(data) {
     const cur = await metaGet("tests", []), have = new Set(cur.map(t => t.id));
     for (const t of data.tests) if (t && t.id && !have.has(t.id)) cur.push(t);
     await metaSet("tests", cur);
+  }
+  if (data.testLinks && typeof data.testLinks === "object") {
+    const links = await metaGet("testLinks", {}) || {};
+    for (const [k, v] of Object.entries(data.testLinks)) if (okLink(v) && !links[k]) links[k] = v;
+    await metaSet("testLinks", links);
   }
   if (typeof data.roughNotes === "string" && data.roughNotes &&
       (!$("notes-text").value.trim() || await askYes("Replace rough notes?", "Replace your current rough notes with the ones in this backup?", "Replace"))) {
@@ -3721,6 +3726,8 @@ const GO_CATALOG = (() => {
    They only read the page you have open; nothing is sent anywhere. */
 /* PYQ test-result parsers, shared by the PYQ app and the browser extension.
    They only read the page you have open; nothing is sent anywhere. */
+/* PYQ test-result parsers, shared by the PYQ app and the browser extension.
+   They only read the page you have open; nothing is sent anywhere. */
 const PYQParse = (function () {
   const T = (el) => (el ? (el.textContent || "").replace(/\s+/g, " ").trim() : "");
   const num = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(?:\.\d+)?/); return m ? m[0] : ""; };
@@ -3837,7 +3844,12 @@ const PYQParse = (function () {
   function goExam(doc, url) {
     const m = (url || "").match(/gateoverflow\.in\/exam\/(\d+)/);
     const rankEl = doc.querySelector(".ec-result-rank strong");
-    if (!m || !rankEl) return null;
+    if (!m) return null;
+    if (!rankEl) {
+      /* Not taken yet: only remember where the test lives. */
+      const t0 = T(doc.querySelector("h1")) || doc.title.replace(/\s*-\s*GATE Overflow.*$/i, "");
+      return t0 ? { linkOnly: true, source: "GO Classes", name: t0, url: "https://gateoverflow.in/exam/" + m[1] } : null;
+    }
     const stat = (label) => {
       for (const row of doc.querySelectorAll(".ec-stat-row")) if (T(row.querySelector("dt")).toLowerCase().startsWith(label)) return num(T(row.querySelector("dd")));
       return "";
@@ -3967,11 +3979,15 @@ function catalogFor(source, name) {
   return g.catalogName ? GO_CATALOG.find(c => c.name === g.catalogName) || null : null;
 }
 
-let T_STATE = { tests: [], catSource: "GO Classes", catGroup: "Full mocks", ext: false };
+let T_STATE = { tests: [], links: {}, catSource: "GO Classes", catGroup: "Full mocks", ext: false };
+const SERIES_HOME = { "GO Classes": "https://www.goclasses.in/s/pages/gate-cse-test-series",
+                      "Made Easy": "https://www.madeeasy.in/prep/mock-test-details/cs-gate-2026-online-test-series" };
+const okLink = (u) => /^https:\/\/([\w-]+\.)*(gateoverflow\.in|goclasses\.in|madeeasy\.in)(\/[^\s"'<>]*)?$/i.test(String(u || ""));
+async function saveLinks() { await metaSet("testLinks", T_STATE.links); }
 const tPct = (t) => (t.total > 0 && t.score != null && t.score !== "") ? (100 * Number(t.score) / Number(t.total)) : null;
 const tColor = (p) => p == null ? "var(--faint)" : p >= 80 ? "var(--green)" : p >= 60 ? "var(--blue)" : p >= 40 ? "var(--gold)" : "var(--red)";
 const tFmt = (n, d = 1) => (n == null || isNaN(n)) ? "–" : (Math.round(n * 10 ** d) / 10 ** d).toString();
-async function loadTests() { T_STATE.tests = await metaGet("tests", []); }
+async function loadTests() { T_STATE.tests = await metaGet("tests", []); T_STATE.links = await metaGet("testLinks", {}) || {}; }
 async function saveTests() { await metaSet("tests", T_STATE.tests); }
 
 function openTests() {
@@ -4096,8 +4112,20 @@ function renderTests() {
     const p = t ? tPct(t) : null;
     return `<div class="ti ${t ? "done" : ""}"><div class="nm">${esc(c.name)}<small>${esc(c.topics || T_TYPES[c.type])}</small></div>` +
       (t ? `<span class="t-pill" style="color:${tColor(p)}">${p == null ? "done" : tFmt(p) + "%"}</span>` : "") +
+      `<a class="btn small" href="${esc(T_STATE.links[c.name] || SERIES_HOME[c.source])}" target="_blank" rel="noopener" title="${T_STATE.links[c.name] ? "Open this test" : "No link saved yet, so this opens the " + esc(c.source) + " test list"}">${T_STATE.links[c.name] ? "Open" : "Find"}</a>` +
+      `<button class="btn small" data-link="${esc(c.name)}" title="Save this test's link">🔗</button>` +
       `<button class="btn small" data-log="${esc(c.name)}">${t ? "Edit" : "Log"}</button></div>`;
   }).join("");
+  $("t-cat").querySelectorAll("[data-link]").forEach(b => b.addEventListener("click", async () => {
+    const name = b.dataset.link;
+    const v = window.prompt(`Paste the link for ${name}\n(a GO Classes, gateoverflow.in or madeeasy.in page). Leave empty to remove it.`, T_STATE.links[name] || "");
+    if (v == null) return;
+    const u = v.trim();
+    if (!u) delete T_STATE.links[name];
+    else if (okLink(u)) T_STATE.links[name] = u;
+    else { toast("That link isn't a GO Classes, gateoverflow.in or madeeasy.in page"); return; }
+    await saveLinks(); renderTests();
+  }));
   $("t-cat").querySelectorAll("[data-log]").forEach(b => b.addEventListener("click", () => {
     const c = ALL_CATALOG.find(x => x.name === b.dataset.log);
     const existing = T_STATE.tests.filter(x => x.catalogName === c.name).pop();
@@ -4266,7 +4294,7 @@ function openTestReview(t) {
 /* Results that the test sync extension read from GO Classes or Made Easy pages. */
 async function importSyncedResults(items) {
   await loadTests();
-  let added = 0, updated = 0;
+  let added = 0, updated = 0, linksChanged = 0;
   const keys = [];
   for (const it of items || []) {
     if (!it || typeof it !== "object") continue;
@@ -4274,6 +4302,9 @@ async function importSyncedResults(items) {
     const r = Object.assign({}, it.record || {});
     const cat = catalogFor(r.source, r.catalogName || r.name);
     const catalogName = cat && cat.source === r.source ? cat.name : null;
+    const examUrl = /^https:\/\/gateoverflow\.in\/exam\/\d+$/.test(r.url || "") ? r.url : null;
+    if (catalogName && examUrl && T_STATE.links[catalogName] !== examUrl) { T_STATE.links[catalogName] = examUrl; linksChanged++; }
+    if (r.linkOnly) continue;
     let t = (r.externalId && T_STATE.tests.find(x => x.externalId === r.externalId)) ||
             (catalogName && T_STATE.tests.find(x => x.catalogName === catalogName && !x.externalId)) ||
             T_STATE.tests.find(x => x.source === r.source && (x.sourceName || x.name) === r.name);
@@ -4290,8 +4321,10 @@ async function importSyncedResults(items) {
     t.updatedAt = nowISO();
   }
   await saveTests();
+  if (linksChanged) await saveLinks();
   window.postMessage({ type: "pyq-app-ack", keys }, location.origin);
   if ($("tests-view").classList.contains("active")) renderTests();
+  if (linksChanged && !(added || updated)) toast(`Saved ${linksChanged} test ${linksChanged === 1 ? "link" : "links"} from the extension`);
   if (added || updated) toast(`Synced ${added + updated} test ${added + updated === 1 ? "result" : "results"} from the extension`);
 }
 window.addEventListener("message", (e) => {

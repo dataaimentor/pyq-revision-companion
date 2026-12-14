@@ -15,7 +15,7 @@
   }
   function ok(r) {
     if (!r) return false;
-    if (kind === "go-exam") return !!(r.rank || r.score != null);
+    if (kind === "go-exam") return !!(r.linkOnly || r.rank || r.score != null);
     return r.score != null && r.total != null;
   }
   function toast(msg) {
@@ -26,7 +26,7 @@
     document.body.appendChild(d);
     setTimeout(() => d.remove(), 5000);
   }
-  function keyOf(r) { return r.externalId || (r.source + "|" + r.name); }
+  function keyOf(r) { return r.linkOnly ? "link|" + r.url : (r.externalId || (r.source + "|" + r.name)); }
 
   function save(r) {
     chrome.storage.local.get({ pending: {} }, (st) => {
@@ -36,8 +36,10 @@
       /* The exam page adds rank and averages to an earlier result, so merge. */
       const rec = Object.assign({}, prev);
       for (const k in r) if (r[k] != null && r[k] !== "" && !(Array.isArray(r[k]) && !r[k].length)) rec[k] = r[k];
+      if (r.linkOnly && prev && !prev.linkOnly && Object.keys(prev).length) return;
       pending[key] = { key, record: rec, capturedAt: new Date().toISOString() };
       chrome.storage.local.set({ pending }, () => {
+        if (rec.linkOnly) return;
         const what = rec.score != null ? `${rec.score}/${rec.total}` : `rank ${rec.rank}`;
         toast(`PYQ Test Sync saved ${rec.name} (${what}). Open your PYQ app to add it.`);
       });

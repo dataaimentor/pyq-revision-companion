@@ -116,7 +116,12 @@ var PYQParse = (function () {
   function goExam(doc, url) {
     const m = (url || "").match(/gateoverflow\.in\/exam\/(\d+)/);
     const rankEl = doc.querySelector(".ec-result-rank strong");
-    if (!m || !rankEl) return null;
+    if (!m) return null;
+    if (!rankEl) {
+      /* Not taken yet: only remember where the test lives. */
+      const t0 = T(doc.querySelector("h1")) || doc.title.replace(/\s*-\s*GATE Overflow.*$/i, "");
+      return t0 ? { linkOnly: true, source: "GO Classes", name: t0, url: "https://gateoverflow.in/exam/" + m[1] } : null;
+    }
     const stat = (label) => {
       for (const row of doc.querySelectorAll(".ec-stat-row")) if (T(row.querySelector("dt")).toLowerCase().startsWith(label)) return num(T(row.querySelector("dd")));
       return "";
