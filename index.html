@@ -368,6 +368,22 @@
   .popover .pop-row .btn { flex: 1; justify-content: center; }
   .popover .close { position: absolute; top: 8px; right: 10px; cursor: pointer; color: var(--muted); font-size: 14px; }
   .popover .close:hover { color: var(--text); }
+  .popover.wide { width: 380px; }
+  .pop-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pop-imgs:empty { display: none; }
+  .pop-img { position: relative; width: 84px; height: 60px; border-radius: 7px; overflow: hidden; cursor: zoom-in;
+             border: 1px solid var(--border); background: #fff; }
+  .pop-img img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+  .pop-img .x { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center;
+                font-size: 11px; color: #fff; background: rgba(0,0,0,0.65); cursor: pointer; }
+  .pop-img .x:hover { background: #dc2626; }
+  .pop-imgbar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .pop-imgbar .btn { padding: 3px 9px; }
+  #pop-notes.drop { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.25); }
+  .img-viewer { position: fixed; inset: 0; z-index: 10001; background: rgba(5,7,12,0.86); display: flex; flex-direction: column;
+                align-items: center; justify-content: center; gap: 12px; padding: 30px; cursor: zoom-out; }
+  .img-viewer img { max-width: 100%; max-height: calc(100% - 50px); background: #fff; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .img-viewer .cap { color: #cbd0dc; font-size: 12px; }
 
   /* Modal */
   .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100;
@@ -1022,7 +1038,10 @@
     <button class="btn small" data-tc="g" id="pop-g">● Green</button>
     <button class="btn small" id="pop-done">✓ Done</button>
   </div>
-  <textarea id="pop-notes" placeholder="Notes: trick used, formula, mistake to avoid…"></textarea>
+  <textarea id="pop-notes" placeholder="Notes: trick used, formula, mistake to avoid… You can paste screenshots here too (Ctrl+V)."></textarea>
+  <div class="pop-imgs" id="pop-imgs"></div>
+  <div class="pop-imgbar"><button class="btn small ghost" id="pop-addimg">+ Screenshot</button><span>or paste / drop an image</span>
+    <input type="file" id="pop-imgfile" accept="image/*" multiple hidden></div>
   <div class="pop-row">
     <button class="btn small" id="pop-save">Save</button>
     <button class="btn small ghost" id="pop-clear">Clear all marks</button>
@@ -2307,7 +2326,7 @@ function renderOverlaysForPage(slot) {
       <div class="mini-dots">${dotHTML}</div>
       <div class="actions-row">
         <div class="done-box ${m.done ? "on":""}" title="Done">${m.done ? "✓" : ""}</div>
-        <div class="mini-btn ${m.notes ? "has":""}" title="Notes">✎</div>
+        <div class="mini-btn ${hasNotes(m) ? "has":""}" title="Notes">✎</div>
       </div>
       ${explainBtn}
       ${due ? '<div class="due-mark">DUE</div>' : ''}`;
@@ -2361,15 +2380,99 @@ function openPopover(qid, anchorEl) {
   const pop = $("popover");
   pop.classList.remove("hidden");
   const rect = anchorEl.getBoundingClientRect();
-  pop.style.top = Math.min(window.innerHeight - 260, rect.bottom + 6) + "px";
+  pop.style.top = Math.max(8, Math.min(window.innerHeight - 260 - ((m.images || []).length ? 140 : 0), rect.bottom + 6)) + "px";
   pop.style.left = Math.min(window.innerWidth - 320, rect.left) + "px";
   $("pop-title").textContent = `${m.id_short} — ${m.title}`.slice(0, 80);
   $("pop-notes").value = m.notes || "";
+  popImages = (m.images || []).slice();
+  renderPopImages();
   for (const c of ["r","b","g"]) $("pop-"+c).style.opacity = m.colors.includes(c) ? "1" : "0.55";
   $("pop-done").style.opacity = m.done ? "1" : "0.55";
   $("pop-notes").focus();
 }
-function closePopover() { $("popover").classList.add("hidden"); popoverFor = null; }
+function closePopover() { $("popover").classList.add("hidden"); popoverFor = null; popImages = []; }
+
+/* Screenshots on a question's notes: pasted, dropped or picked. Each is shrunk
+   to at most 1600px wide and kept on the mark (so JSON backups carry them). */
+let popImages = [];
+const hasNotes = (m) => !!(m && (m.notes || (m.images && m.images.length)));
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / img.naturalWidth);
+      const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      let data = c.toDataURL("image/webp", 0.9);
+      if (!data.startsWith("data:image/webp")) data = c.toDataURL("image/jpeg", 0.9);
+      resolve({ id: "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), data, w, h, at: nowISO() });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+    img.src = url;
+  });
+}
+function renderPopImages() {
+  const box = $("pop-imgs");
+  box.innerHTML = popImages.map((im, i) =>
+    `<div class="pop-img" data-i="${i}" title="Click to view"><img src="${im.data}" alt="Screenshot ${i + 1}"><span class="x" data-del="${i}" title="Remove">✕</span></div>`).join("");
+  $("popover").classList.toggle("wide", popImages.length > 0);
+}
+function openImageViewer(list, start) {
+  let i = start;
+  const v = document.createElement("div");
+  v.className = "img-viewer";
+  const draw = () => { v.innerHTML = `<img src="${list[i].data}" alt="Screenshot"><div class="cap">${list.length > 1 ? `${i + 1} of ${list.length} · ← → to move · ` : ""}Click or press Esc to close</div>`; };
+  const close = () => { v.remove(); document.removeEventListener("keydown", onKey, true); };
+  const onKey = (e) => {
+    if (e.key === "Escape") { e.stopPropagation(); close(); }
+    else if (e.key === "ArrowRight" && list.length > 1) { e.stopPropagation(); i = (i + 1) % list.length; draw(); }
+    else if (e.key === "ArrowLeft" && list.length > 1) { e.stopPropagation(); i = (i - 1 + list.length) % list.length; draw(); }
+  };
+  v.addEventListener("click", close);
+  document.addEventListener("keydown", onKey, true);
+  draw(); document.body.appendChild(v);
+}
+async function addPopImages(files) {
+  const imgs = Array.from(files || []).filter(f => f && /^image\//.test(f.type));
+  if (!imgs.length || !popoverFor) return false;
+  for (const f of imgs) {
+    if (popImages.length >= 12) { toast("Up to 12 screenshots per question"); break; }
+    try { popImages.push(await shrinkImage(f)); } catch (e) { toast("Couldn't read that image"); }
+  }
+  renderPopImages();
+  /* Keep it: save straight away so a screenshot isn't lost if the box is closed. */
+  const m = state.marks.get(popoverFor);
+  if (m) { m.images = popImages.slice(); await saveMark(m); refreshOverlaysAllRendered(); renderList(); }
+  return true;
+}
+$("pop-imgs").addEventListener("click", async (e) => {
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    e.stopPropagation();
+    popImages.splice(+del.dataset.del, 1); renderPopImages();
+    const m = popoverFor && state.marks.get(popoverFor);
+    if (m) { m.images = popImages.slice(); await saveMark(m); refreshOverlaysAllRendered(); renderList(); }
+    return;
+  }
+  const t = e.target.closest("[data-i]");
+  if (t) openImageViewer(popImages, +t.dataset.i);
+});
+$("pop-addimg").addEventListener("click", () => $("pop-imgfile").click());
+$("pop-imgfile").addEventListener("change", async (e) => { await addPopImages(e.target.files); e.target.value = ""; });
+$("popover").addEventListener("paste", async (e) => {
+  const files = Array.from(e.clipboardData?.items || []).filter(it => it.kind === "file").map(it => it.getAsFile());
+  if (files.some(f => f && /^image\//.test(f.type))) { e.preventDefault(); await addPopImages(files); }
+});
+["dragenter", "dragover"].forEach(ev => $("popover").addEventListener(ev, (e) => {
+  if (Array.from(e.dataTransfer?.types || []).includes("Files")) { e.preventDefault(); $("pop-notes").classList.add("drop"); }
+}));
+["dragleave", "drop"].forEach(ev => $("popover").addEventListener(ev, () => $("pop-notes").classList.remove("drop")));
+$("popover").addEventListener("drop", async (e) => {
+  if (e.dataTransfer?.files?.length) { e.preventDefault(); await addPopImages(e.dataTransfer.files); }
+});
 $("pop-close").addEventListener("click", closePopover);
 ["r","b","g"].forEach(c =>
   $("pop-"+c).addEventListener("click", () => {
@@ -2389,6 +2492,7 @@ $("pop-save").addEventListener("click", async () => {
   if (!popoverFor) return;
   const m = state.marks.get(popoverFor);
   m.notes = $("pop-notes").value;
+  m.images = popImages.slice();
   await saveMark(m);
   refreshOverlaysAllRendered();
   renderList();
@@ -2398,7 +2502,7 @@ $("pop-save").addEventListener("click", async () => {
 $("pop-clear").addEventListener("click", async () => {
   if (!popoverFor) return;
   const m = state.marks.get(popoverFor);
-  m.colors = []; m.notes = ""; m.done = false; m.scheduleStart = null; m.scheduleStep = 0; m.userCleared = true;
+  m.colors = []; m.notes = ""; m.images = []; m.done = false; m.scheduleStart = null; m.scheduleStep = 0; m.userCleared = true;
   await saveMark(m);
   refreshOverlaysAllRendered();
   applyFilter(state.currentFilter);
@@ -2511,7 +2615,7 @@ function renderList() {
       <div class="dots">${dots || '<span style="width:8px"></span>'}</div>
       <div class="meta">
         <div class="title">${m.id_short} — ${esc(m.title)}</div>
-        <div class="sub">Page ${m.page}${due ? ' <span class="due-tag">due</span>' : ''}${m.notes ? ' · 📝' : ''}</div>
+        <div class="sub">Page ${m.page}${due ? ' <span class="due-tag">due</span>' : ''}${hasNotes(m) ? ' · 📝' : ''}${m.images && m.images.length ? ` · 🖼 ${m.images.length}` : ''}</div>
       </div>`;
     d.addEventListener("click", () => jumpToMark(i));
     frag.appendChild(d);
@@ -3284,7 +3388,7 @@ async function renderHub(pdfs, allMarks) {
       const title = String(m.title || "").replace(/^[^:]{0,60}:\s*/, "");
       row.innerHTML = `<div class="dots">${dots}</div>
         <div class="qid">${esc(m.id_short || "")}</div>
-        <div class="qt" title="${esc(m.title || "")}">${esc(title || m.title || "")}${m.notes ? " · 📝" : ""}</div>
+        <div class="qt" title="${esc(m.title || "")}">${esc(title || m.title || "")}${hasNotes(m) ? " · 📝" : ""}</div>
         <div class="qsrc">${esc(r.pdf.name.replace(/\.pdf$/i, ""))} · p${m.page}</div>
         ${fmtNext(m)}`;
       row.addEventListener("click", () => openQuestion(m.pdfId, m));
