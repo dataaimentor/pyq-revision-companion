@@ -621,6 +621,23 @@
   .search-box > .ic { width: 15px; height: 15px; color: var(--faint); flex-shrink: 0; }
   .search-box select { font-size: 12px; color: var(--muted); padding-right: 2px; }
   .search-box input { flex: 1; min-width: 40px; font-size: 13px; }
+  .st-wrap { position: relative; display: inline-flex; }
+  .study-timer { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border-radius: 15px; cursor: pointer;
+    font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; white-space: nowrap;
+    color: #c9cdd8; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); }
+  .study-timer .ic { width: 15px; height: 15px; }
+  .study-timer.run { color: #34d399; background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.45); }
+  .study-timer.low { color: #fca5a5; background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.6); animation: stPulse 1s ease-in-out infinite; }
+  .study-timer.paused { opacity: .7; }
+  @keyframes stPulse { 50% { box-shadow: 0 0 0 4px rgba(239,68,68,0.15); } }
+  .st-pop { position: absolute; top: 38px; right: 0; z-index: 60; width: 236px; padding: 12px; border-radius: 12px;
+    background: #161a24; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+  .st-pop-title { font-size: 12px; font-weight: 600; color: #aeb4c2; margin-bottom: 8px; }
+  .st-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .st-custom { display: flex; gap: 6px; }
+  .st-custom input { flex: 1; min-width: 0; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: inherit; padding: 0 8px; }
+  .st-running { display: flex; gap: 6px; margin-top: 8px; }
+  .st-running .btn { flex: 1; }
   .exam-pill { height: 26px; display: inline-flex; align-items: center; padding: 0 11px; border-radius: 13px; font-size: 12px; white-space: nowrap; }
   @media (max-width: 1250px) { .tb-btn.solid span, #btn-back span { display: none; } #btn-back { padding: 0; width: 30px; } .topbar .title { max-width: 160px; } }
   @media (max-width: 1050px) { .exam-pill { display: none !important; } .topbar .search-box { min-width: 140px; } }
@@ -894,6 +911,15 @@
     </div>
     <span class="spacer"></span>
     <div class="tb-group tb-right">
+      <div class="st-wrap">
+        <button class="study-timer" id="study-timer" title="Set a timer"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span id="st-text">--:--</span></button>
+        <div class="st-pop hidden" id="st-pop">
+          <div class="st-pop-title" id="st-pop-title">Set a timer</div>
+          <div class="st-presets" id="st-presets"></div>
+          <div class="st-custom"><input type="number" id="st-min" min="1" max="600" placeholder="Minutes"><button class="btn small primary" id="st-start">Start</button></div>
+          <div class="st-running hidden" id="st-running"><button class="btn small" id="st-pause">Pause</button><button class="btn small" id="st-add">+5 min</button><button class="btn small danger" id="st-stop">Stop</button></div>
+        </div>
+      </div>
       <span class="exam-pill" id="exam-pill" title="Days left to the exam"></span>
       <button class="tb-btn sq" id="btn-rotate" title="Rotate page (R)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
       <button class="tb-btn sq" id="btn-two-page" title="Two-page layout"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg></button>
@@ -2881,6 +2907,97 @@ $("viewer").addEventListener("click", (e) => {
 });
 
 /* -------- Due list -------- */
+
+
+// ---- Study timer (reader top bar) ----
+/* Green while it runs, red for the last 20%, then "Time is Up" and the clock.
+   The end time is kept in localStorage, so a reload doesn't lose it. */
+const ST_KEY = "pyq-study-timer";
+let ST = (() => { try { return JSON.parse(localStorage.getItem(ST_KEY)) || null; } catch (e) { return null; } })();
+const stSave = () => { if (ST) localStorage.setItem(ST_KEY, JSON.stringify(ST)); else localStorage.removeItem(ST_KEY); };
+const stLeft = () => !ST ? 0 : ST.paused ? ST.left : Math.max(0, ST.end - Date.now());
+function stFmt(ms) {
+  const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(x).padStart(2, "0");
+}
+function stClock() { return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+function stBeep() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35, 0.7].forEach(t => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, ac.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.28);
+      o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.3);
+    });
+  } catch (e) {}
+}
+let stUpOpen = false;
+function stTick() {
+  const btn = $("study-timer"); if (!btn) return;
+  const txt = $("st-text");
+  if (!ST) {
+    btn.className = "study-timer"; txt.textContent = stClock();
+    btn.title = "Set a timer"; return;
+  }
+  const left = stLeft();
+  if (left <= 0 && !ST.paused) {
+    const mins = Math.round(ST.total / 60000);
+    ST = null; stSave(); stTick(); stShowPop(false); stBeep();
+    if (!stUpOpen) {
+      stUpOpen = true;
+      askChoice("Time is Up", `<div style="font-size:14px">Your ${mins}-minute timer has finished.</div>`, [{ label: "OK", value: true, cls: "primary" }])
+        .then(() => { stUpOpen = false; });
+    }
+    return;
+  }
+  btn.className = "study-timer run" + (left <= ST.total * 0.2 ? " low" : "") + (ST.paused ? " paused" : "");
+  txt.textContent = stFmt(left);
+  btn.title = ST.paused ? "Timer paused. Click for options" : "Timer running. Click for options";
+}
+function stStart(min) {
+  const ms = Math.round(min * 60000);
+  if (!(ms > 0)) return;
+  ST = { total: ms, end: Date.now() + ms, paused: false, left: ms };
+  stSave(); stShowPop(false); stTick();
+}
+function stShowPop(show) {
+  const pop = $("st-pop"); if (!pop) return;
+  pop.classList.toggle("hidden", !show);
+  if (!show) return;
+  $("st-pop-title").textContent = ST ? (ST.paused ? "Timer paused" : "Timer running") + " · or start a new one" : "Set a timer";
+  $("st-running").classList.toggle("hidden", !ST);
+  $("st-pause").textContent = ST && ST.paused ? "Resume" : "Pause";
+  $("st-min").value = "";
+}
+function initStudyTimer() {
+  if (!$("study-timer")) return;
+  $("st-presets").innerHTML = [5, 10, 15, 25, 30, 45, 60, 90, 180].map(m =>
+    `<button class="btn small" data-min="${m}">${m >= 60 && m % 60 === 0 ? m / 60 + " h" : m + " min"}</button>`).join("");
+  $("study-timer").addEventListener("click", (e) => { e.stopPropagation(); stShowPop($("st-pop").classList.contains("hidden")); });
+  $("st-pop").addEventListener("click", (e) => e.stopPropagation());
+  $("st-presets").addEventListener("click", (e) => { const b = e.target.closest("[data-min]"); if (b) stStart(+b.dataset.min); });
+  $("st-start").addEventListener("click", () => stStart(parseFloat($("st-min").value)));
+  $("st-min").addEventListener("keydown", (e) => { if (e.key === "Enter") stStart(parseFloat($("st-min").value)); e.stopPropagation(); });
+  $("st-pause").addEventListener("click", () => {
+    if (!ST) return;
+    if (ST.paused) { ST.end = Date.now() + ST.left; ST.paused = false; }
+    else { ST.left = stLeft(); ST.paused = true; }
+    stSave(); stShowPop(false); stTick();
+  });
+  $("st-add").addEventListener("click", () => {
+    if (!ST) return;
+    ST.total += 300000; if (ST.paused) ST.left += 300000; else ST.end += 300000;
+    stSave(); stTick();
+  });
+  $("st-stop").addEventListener("click", () => { ST = null; stSave(); stShowPop(false); stTick(); });
+  document.addEventListener("click", () => stShowPop(false));
+  stTick();
+  setInterval(stTick, 250);
+}
+initStudyTimer();
 
 // ---- Exam countdown ----
 const DEFAULT_EXAM = "2027-02-06";
