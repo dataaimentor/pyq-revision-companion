@@ -3730,6 +3730,8 @@ const GO_CATALOG = (() => {
    They only read the page you have open; nothing is sent anywhere. */
 /* PYQ test-result parsers, shared by the PYQ app and the browser extension.
    They only read the page you have open; nothing is sent anywhere. */
+/* PYQ test-result parsers, shared by the PYQ app and the browser extension.
+   They only read the page you have open; nothing is sent anywhere. */
 const PYQParse = (function () {
   const T = (el) => (el ? (el.textContent || "").replace(/\s+/g, " ").trim() : "");
   const num = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(?:\.\d+)?/); return m ? m[0] : ""; };
@@ -3909,7 +3911,10 @@ const PYQParse = (function () {
     const name = T(crumb) || (T(doc.querySelector("h1")) || "Made Easy test");
     const rk = after("Rank").match(/(\d+)\s*out\s*of\s*(\d+)/i);
     const num = (v) => { const m = String(v || "").match(/-?[\d.]+/); return m ? +m[0] : null; };
-    const legend = (txt) => { const e = labelEl(txt); return e && e.nextElementSibling ? num(T(e.nextElementSibling)) : null; };
+    const legend = (txt) => {
+      const e = spans.find(x => x.children.length === 0 && T(x) === txt && x.nextElementSibling && /^-?[\d.]+$/.test(T(x.nextElementSibling)));
+      return e ? num(T(e.nextElementSibling)) : null;
+    };
     /* Subject and topic cards: an h3 name and label/value rows */
     const cards = (heading) => {
       const h = Array.from(doc.querySelectorAll("h2")).find(x => T(x) === heading);
@@ -4148,7 +4153,7 @@ function renderTests() {
     openTestForm(existing || { source: c.source, name: c.name, catalogName: c.name, type: c.type, subject: c.subject });
   }));
   $("t-ext").innerHTML = T_STATE.ext
-    ? `<span style="color:var(--green)">●</span> Test sync extension is on. Open a GO Classes result page and it shows up here.`
+    ? `<span style="color:var(--green)">●</span> Test sync extension is on. Open a GO Classes or Made Easy result page and it shows up here.`
     : `Want results to come in by themselves? <a href="pyq-test-sync.zip" download style="color:#a5b4fc">Download the test sync extension</a> for Edge, then load it from edge://extensions with Developer mode on.`;
 }
 
@@ -4319,7 +4324,8 @@ async function importSyncedResults(items) {
     const cat = catalogFor(r.source, r.catalogName || r.name);
     if (!r.source && cat) r.source = cat.source;
     const catalogName = cat && cat.source === r.source ? cat.name : null;
-    const examUrl = /^https:\/\/gateoverflow\.in\/exam\/\d+$/.test(r.url || "") ? r.url : null;
+    const examUrl = /^https:\/\/gateoverflow\.in\/exam\/\d+$/.test(r.url || "") ||
+      /^https:\/\/(www\.)?madeeasy\.in\/prep\/mock-test-result\?linkId=[\w-]+$/.test(r.url || "") ? r.url : null;
     if (catalogName && examUrl && T_STATE.links[catalogName] !== examUrl) { T_STATE.links[catalogName] = examUrl; linksChanged++; }
     if (r.linkOnly) continue;
     let t = (r.externalId && T_STATE.tests.find(x => x.externalId === r.externalId)) ||

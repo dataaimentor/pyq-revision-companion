@@ -179,7 +179,10 @@ var PYQParse = (function () {
     const name = T(crumb) || (T(doc.querySelector("h1")) || "Made Easy test");
     const rk = after("Rank").match(/(\d+)\s*out\s*of\s*(\d+)/i);
     const num = (v) => { const m = String(v || "").match(/-?[\d.]+/); return m ? +m[0] : null; };
-    const legend = (txt) => { const e = labelEl(txt); return e && e.nextElementSibling ? num(T(e.nextElementSibling)) : null; };
+    const legend = (txt) => {
+      const e = spans.find(x => x.children.length === 0 && T(x) === txt && x.nextElementSibling && /^-?[\d.]+$/.test(T(x.nextElementSibling)));
+      return e ? num(T(e.nextElementSibling)) : null;
+    };
     /* Subject and topic cards: an h3 name and label/value rows */
     const cards = (heading) => {
       const h = Array.from(doc.querySelectorAll("h2")).find(x => T(x) === heading);
