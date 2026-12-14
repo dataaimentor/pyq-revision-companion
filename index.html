@@ -683,6 +683,46 @@
   .zoom-ctl button { height: 26px; min-width: 26px; border: none; border-radius: 7px; background: none; color: var(--text); cursor: pointer; font-size: 14px; padding: 0 6px; }
   .zoom-ctl button:hover { background: rgba(255,255,255,0.08); }
   .zoom-ctl #zoom-val { font-size: 12px; min-width: 48px; color: var(--muted); }
+  #planner-view { flex-direction: column; background: radial-gradient(1100px 480px at 15% -10%, rgba(245,158,11,0.06), transparent 60%), radial-gradient(900px 500px at 90% 10%, rgba(99,102,241,0.08), transparent 60%), var(--bg); }
+  #planner-view { zoom: var(--app-zoom, 1); }
+  .pl-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 950px) { .pl-grid { grid-template-columns: 1fr; } }
+  .pl-form { display: flex; flex-direction: column; gap: 11px; }
+  .pl-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+  .pl-form input, .pl-form select, .pl-form textarea { height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel2);
+    color: var(--text); padding: 0 10px; font: inherit; font-size: 13px; color-scheme: dark; }
+  .pl-form textarea { height: 62px; padding: 8px 10px; resize: vertical; }
+  .pl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pl-days { display: flex; gap: 4px; }
+  .pl-days button { flex: 1; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: var(--muted); cursor: pointer; font-size: 12px; }
+  .pl-days button.on { background: rgba(99,102,241,0.25); color: var(--text); border-color: var(--accent); }
+  .pl-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .pl-day { padding: 9px 6px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel2); cursor: pointer; text-align: center; color: var(--text); }
+  .pl-day small { display: block; font-size: 11px; color: var(--muted); }
+  .pl-day b { display: block; font-size: 18px; margin: 2px 0; }
+  .pl-day .n { font-size: 11px; color: var(--muted); }
+  .pl-day .n.has { color: #fbbf24; }
+  .pl-day.sel { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.18); }
+  .pl-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .pl-nav h3 { margin: 0; flex: 1; font-size: 15px; }
+  .pl-item { display: flex; gap: 12px; align-items: flex-start; padding: 11px 4px; border-top: 1px solid var(--border); }
+  .pl-item:first-child { border-top: none; }
+  .pl-check { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--border); background: none; cursor: pointer; flex: 0 0 auto; margin-top: 1px; color: #fff; font-size: 13px; line-height: 1; }
+  .pl-check.on { background: #10b981; border-color: #10b981; }
+  .pl-item .tm { width: 76px; flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--text); }
+  .pl-item .tm small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+  .pl-item .bd { flex: 1; min-width: 0; }
+  .pl-item .bd .tt { font-size: 13.5px; font-weight: 600; }
+  .pl-item.done .tt { text-decoration: line-through; color: var(--muted); }
+  .pl-item .bd .mt { font-size: 11.5px; color: var(--muted); margin-top: 3px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .pl-item .bd .nt { font-size: 12px; color: var(--muted); margin-top: 4px; white-space: pre-wrap; }
+  .pl-item .acts { display: flex; gap: 4px; }
+  .pl-item .acts button { height: 26px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; font-size: 11.5px; }
+  .pl-item .acts button:hover { color: var(--text); }
+  .pl-item.late .tm { color: #f87171; }
+  .pl-empty { font-size: 12.5px; color: var(--muted); padding: 14px 4px; }
+  .pl-badge { margin-left: 6px; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: rgba(245,158,11,0.2); color: #fbbf24; }
+  #planner-view { flex-direction: column; }
   #plan-view { flex-direction: column; background: radial-gradient(1100px 480px at 15% -10%, rgba(16,185,129,0.07), transparent 60%), radial-gradient(900px 500px at 90% 10%, rgba(99,102,241,0.08), transparent 60%), var(--bg); }
   #tests-view { flex-direction: column; background:
     radial-gradient(1100px 480px at 15% -10%, rgba(16,185,129,0.07), transparent 60%),
@@ -822,6 +862,9 @@
     <button class="btn" id="btn-plan" title="Revision plan: gaps per colour and subject">
       <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></svg>Revision plan
     </button>
+    <button class="btn" id="btn-planner" title="Task planner with reminders">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4"/></svg>Planner<span class="pl-badge hidden" id="pl-badge"></span>
+    </button>
     <button class="btn" id="btn-tests" title="Test series scores">
       <svg class="ic" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>Tests
     </button>
@@ -918,6 +961,62 @@
 </div>
 
 <!-- ============ TESTS ============ -->
+<div id="planner-view" class="view">
+  <div class="lib-header">
+    <button class="btn ghost icon" id="pl-back" title="Back to library">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="brand">
+      <div class="brand-mark" style="background:linear-gradient(135deg,#f59e0b,#6366f1)">T</div>
+      <div><h1>Task planner</h1><div class="sub">Plan your study tasks. A reminder pops up at the time you set while the app is open.</div></div>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn" id="pl-notify">Turn on notifications</button>
+  </div>
+  <div class="tests-body">
+    <div class="pl-grid">
+      <div class="t-card">
+        <div class="section-head" style="margin:0 0 10px"><h3 id="pl-form-title">Add a task</h3></div>
+        <form class="pl-form" id="pl-form" autocomplete="off">
+          <label>Task<input id="pl-title" required maxlength="140" placeholder="e.g. OS: Deadlock PYQs 2010-2020"></label>
+          <div class="pl-two">
+            <label>Date<input type="date" id="pl-date" required></label>
+            <label>Time<input type="time" id="pl-time"></label>
+          </div>
+          <div class="pl-two">
+            <label>Duration
+              <select id="pl-dur"><option value="0">Not set</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label>
+            <label>Remind me
+              <select id="pl-remind"><option value="0">At the time</option><option value="5">5 min before</option><option value="10">10 min before</option><option value="15">15 min before</option><option value="30">30 min before</option><option value="60">1 hour before</option><option value="-1">No reminder</option></select></label>
+          </div>
+          <label>Repeat
+            <select id="pl-repeat"><option value="none">Doesn't repeat</option><option value="daily">Every day</option><option value="weekdays">Mon to Fri</option><option value="weekly">Every week on this day</option><option value="days">Pick days</option></select></label>
+          <div class="pl-days hidden" id="pl-days"></div>
+          <label>Until (for repeats, optional)<input type="date" id="pl-until"></label>
+          <label>Subject (optional)<input id="pl-subject" list="pl-subjects" maxlength="80" placeholder="Operating Systems"><datalist id="pl-subjects"></datalist></label>
+          <label>Notes (optional)<textarea id="pl-notes" maxlength="1000"></textarea></label>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button type="button" class="btn ghost hidden" id="pl-cancel">Cancel edit</button>
+            <button type="submit" class="btn primary" id="pl-submit">Add task</button>
+          </div>
+        </form>
+      </div>
+      <div class="t-card">
+        <div class="pl-nav">
+          <button class="btn ghost icon" id="pl-prev" title="Previous week"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <h3 id="pl-range"></h3>
+          <button class="btn" id="pl-today">Today</button>
+          <button class="btn ghost icon" id="pl-next" title="Next week"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
+        <div class="pl-strip" id="pl-strip"></div>
+        <div id="pl-overdue"></div>
+        <div class="section-head" style="margin:6px 0 4px"><h3 id="pl-day-title"></h3></div>
+        <div id="pl-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="plan-view" class="view">
   <div class="lib-header">
     <button class="btn ghost icon" id="plan-back" title="Back to library">
@@ -3690,7 +3789,7 @@ async function exportAll() {
   const marks = await dbAll("marks");
   const pdfs = (await dbAll("pdfs")).map(p => ({id:p.id, name:p.name, size:p.size, pageCount:p.pageCount, addedAt:p.addedAt}));
   await download(`pyq-backup-${new Date().toISOString().slice(0,10)}.json`,
-                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", ""), tests: await metaGet("tests", []), testLinks: await metaGet("testLinks", {}), revPlan: PLAN }, null, 2));
+                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", ""), tests: await metaGet("tests", []), testLinks: await metaGet("testLinks", {}), revPlan: PLAN, planner: PL }, null, 2));
 }
 async function importAll(data) {
   if (!data || !data.marks) throw new Error();
@@ -3710,6 +3809,11 @@ async function importAll(data) {
     const cur = await metaGet("tests", []), have = new Set(cur.map(t => t.id));
     for (const t of data.tests) if (t && t.id && !have.has(t.id)) cur.push(t);
     await metaSet("tests", cur);
+  }
+  if (Array.isArray(data.planner) && data.planner.length) {
+    const have = new Set(PL.map(t => t.id)); let n = 0;
+    for (const t of data.planner) if (t && t.id && t.title && t.date && !have.has(t.id)) { PL.push(t); n++; }
+    if (n) { await plSave(); toast(`${n} planner task${n === 1 ? "" : "s"} added from the backup`); }
   }
   if (data.revPlan && typeof data.revPlan === "object" &&
       JSON.stringify(cleanPlan(data.revPlan)) !== JSON.stringify(PLAN) &&
@@ -4968,9 +5072,234 @@ function updateDueBadgeSafe() { try { if (state.marks && $("due-badge")) updateD
   apply(false);
 })();
 
+
+/* ============ TASK PLANNER ============ */
+const PL_KEY = "pyq-planner", PL_FIRED = "pyq-planner-fired";
+let PL = (() => { try { const v = JSON.parse(localStorage.getItem(PL_KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } })();
+const PL_UI = { start: null, sel: null, edit: null, days: [] };
+const plYMD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const plParse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const plToday = () => plYMD(new Date());
+const WD = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+async function plSave() { localStorage.setItem(PL_KEY, JSON.stringify(PL)); try { await metaSet("planner", PL); } catch (e) {} plBadge(); }
+function plOccurs(t, ymd) {
+  if (ymd < t.date) return false;
+  if (t.until && ymd > t.until) return false;
+  if (t.repeat === "none") return ymd === t.date;
+  const wd = plParse(ymd).getDay();
+  if (t.repeat === "daily") return true;
+  if (t.repeat === "weekdays") return wd >= 1 && wd <= 5;
+  if (t.repeat === "weekly") return wd === plParse(t.date).getDay();
+  if (t.repeat === "days") return (t.days || []).includes(wd);
+  return false;
+}
+const plDone = (t, ymd) => (t.doneOn || []).includes(ymd);
+function plOn(ymd) {
+  return PL.filter(t => plOccurs(t, ymd)).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+}
+function plOverdue() {
+  const today = plToday();
+  return PL.filter(t => t.repeat === "none" && t.date < today && !plDone(t, t.date));
+}
+function plFmtTime(t) {
+  if (!t.time) return "Any time";
+  const [h, m] = t.time.split(":").map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+function plRepeatText(t) {
+  if (t.repeat === "daily") return "Every day";
+  if (t.repeat === "weekdays") return "Mon to Fri";
+  if (t.repeat === "weekly") return "Every " + plParse(t.date).toLocaleDateString(undefined, { weekday: "long" });
+  if (t.repeat === "days") return (t.days || []).slice().sort().map(d => WD[d]).join(", ");
+  return "";
+}
+function plBadge() {
+  const b = $("pl-badge"); if (!b) return;
+  const today = plToday(), n = plOn(today).filter(t => !plDone(t, today)).length + plOverdue().length;
+  b.textContent = n; b.classList.toggle("hidden", !n);
+}
+function plItemHTML(t, ymd, late) {
+  const done = plDone(t, ymd);
+  const meta = [];
+  if (t.subject) meta.push("📘 " + esc(t.subject));
+  if (t.dur) meta.push("⏱ " + (t.dur >= 60 ? (t.dur / 60) + " h" : t.dur + " min"));
+  if (t.repeat !== "none") meta.push("🔁 " + plRepeatText(t));
+  if (t.time && t.remind >= 0) meta.push("🔔 " + (t.remind ? t.remind + " min before" : "at the time"));
+  if (late) meta.push("Was due " + plParse(t.date).toLocaleDateString(undefined, { day: "numeric", month: "short" }));
+  return `<div class="pl-item ${done ? "done" : ""} ${late ? "late" : ""}" data-id="${t.id}" data-ymd="${ymd}">
+    <button class="pl-check ${done ? "on" : ""}" data-act="done" title="${done ? "Mark not done" : "Mark done"}">${done ? "✓" : ""}</button>
+    <div class="tm">${plFmtTime(t)}${t.dur && t.time ? `<small>${t.dur} min</small>` : ""}</div>
+    <div class="bd"><div class="tt">${esc(t.title)}</div>${meta.length ? `<div class="mt">${meta.map(x => `<span>${x}</span>`).join("")}</div>` : ""}${t.notes ? `<div class="nt">${esc(t.notes)}</div>` : ""}</div>
+    <div class="acts"><button data-act="edit">Edit</button><button data-act="del">Delete</button></div></div>`;
+}
+function plRender() {
+  const today = plToday();
+  if (!PL_UI.sel) PL_UI.sel = today;
+  if (!PL_UI.start) { const d = new Date(); d.setHours(0, 0, 0, 0); PL_UI.start = d; }
+  const days = [...Array(7)].map((_, i) => new Date(PL_UI.start.getTime() + i * DAY_MS));
+  $("pl-range").textContent = days[0].toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " to " + days[6].toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  $("pl-strip").innerHTML = days.map(d => {
+    const y = plYMD(d), list = plOn(y), left = list.filter(t => !plDone(t, y)).length;
+    return `<button class="pl-day ${y === PL_UI.sel ? "sel" : ""}" data-ymd="${y}"><small>${y === today ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" })}</small><b>${d.getDate()}</b><span class="n ${left ? "has" : ""}">${list.length ? left ? left + " to do" : "all done" : "–"}</span></button>`;
+  }).join("");
+  const od = plOverdue();
+  $("pl-overdue").innerHTML = od.length ? `<div class="section-head" style="margin:0 0 4px"><h3 style="color:#f87171">Not done yet (${od.length})</h3></div>` + od.map(t => plItemHTML(t, t.date, true)).join("") : "";
+  const selD = plParse(PL_UI.sel);
+  $("pl-day-title").textContent = (PL_UI.sel === today ? "Today, " : "") + selD.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const list = plOn(PL_UI.sel);
+  $("pl-list").innerHTML = list.length ? list.map(t => plItemHTML(t, PL_UI.sel, false)).join("") : `<div class="pl-empty">Nothing planned. Add a task on the left.</div>`;
+  plBadge();
+}
+function plDaysUI() {
+  $("pl-days").innerHTML = WD.map((d, i) => `<button type="button" data-wd="${i}" class="${PL_UI.days.includes(i) ? "on" : ""}">${d}</button>`).join("");
+  $("pl-days").classList.toggle("hidden", $("pl-repeat").value !== "days");
+}
+function plResetForm(ymd) {
+  PL_UI.edit = null; PL_UI.days = [];
+  $("pl-form").reset();
+  $("pl-date").value = ymd || PL_UI.sel || plToday();
+  $("pl-remind").value = "10";
+  $("pl-form-title").textContent = "Add a task"; $("pl-submit").textContent = "Add task";
+  $("pl-cancel").classList.add("hidden");
+  plDaysUI();
+}
+function plFill(t) {
+  PL_UI.edit = t.id; PL_UI.days = (t.days || []).slice();
+  $("pl-title").value = t.title; $("pl-date").value = t.date; $("pl-time").value = t.time || "";
+  $("pl-dur").value = String(t.dur || 0); $("pl-remind").value = String(t.remind ?? 10);
+  $("pl-repeat").value = t.repeat; $("pl-until").value = t.until || "";
+  $("pl-subject").value = t.subject || ""; $("pl-notes").value = t.notes || "";
+  $("pl-form-title").textContent = "Edit task"; $("pl-submit").textContent = "Save changes";
+  $("pl-cancel").classList.remove("hidden");
+  plDaysUI(); $("pl-title").focus();
+}
+async function openPlanner() {
+  $("library-view").classList.remove("active");
+  $("planner-view").classList.add("active");
+  const subs = new Set(PL.map(t => t.subject).filter(Boolean));
+  try { for (const p of await dbAll("pdfs")) (_oidxMem.get(p.id)?.subjects || []).forEach(s => subs.add(s.title)); } catch (e) {}
+  $("pl-subjects").innerHTML = [...subs].map(s => `<option value="${esc(s)}">`).join("");
+  plNotifyBtn();
+  plResetForm(); plRender();
+}
+function closePlanner() { $("planner-view").classList.remove("active"); $("library-view").classList.add("active"); }
+function plNotifyBtn() {
+  const b = $("pl-notify");
+  const ok = "Notification" in window && Notification.permission === "granted";
+  b.classList.toggle("hidden", ok || !("Notification" in window));
+}
+/* Reminders: checked every 20 s while the app is open. */
+function plFired() { try { return JSON.parse(localStorage.getItem(PL_FIRED)) || {}; } catch (e) { return {}; } }
+let plPopupOpen = false;
+async function plCheckReminders() {
+  if (plPopupOpen) return;
+  const now = Date.now(), today = plToday(), fired = plFired();
+  for (const k of Object.keys(fired)) if (k.split("@")[1] < plYMD(new Date(now - 3 * DAY_MS))) delete fired[k];
+  for (const t of plOn(today)) {
+    if (!t.time || !(t.remind >= 0) || plDone(t, today)) continue;
+    const key = t.id + "@" + today, f = fired[key];
+    const [h, m] = t.time.split(":").map(Number);
+    const start = new Date(); start.setHours(h, m, 0, 0);
+    const at = start.getTime() - t.remind * 60000;
+    if (f === true || (typeof f === "number" && now < f) || now < at || now > start.getTime() + 2 * 3600000) continue;
+    fired[key] = true; localStorage.setItem(PL_FIRED, JSON.stringify(fired));
+    stBeep();
+    const when = now < start.getTime() ? `starts at ${plFmtTime(t)}` : `was set for ${plFmtTime(t)}`;
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification("Task: " + t.title, { body: `It ${when}.`, tag: "pyq-pl-" + key }); } catch (e) {}
+    plPopupOpen = true;
+    const v = await askChoice("⏰ " + t.title, `It ${esc(when)}.${t.notes ? `<div style="margin-top:8px;color:var(--muted);white-space:pre-wrap">${esc(t.notes)}</div>` : ""}`,
+      [{ label: "Snooze 10 min", value: "snooze" }, { label: "Mark done", value: "done" }, { label: "OK", value: "ok", cls: "primary" }]);
+    plPopupOpen = false;
+    if (v === "snooze") { const fr = plFired(); fr[key] = Date.now() + 10 * 60000; localStorage.setItem(PL_FIRED, JSON.stringify(fr)); }
+    if (v === "done") { t.doneOn = [...(t.doneOn || []), today]; await plSave(); }
+    if ($("planner-view").classList.contains("active")) plRender();
+    return;
+  }
+}
+(function bindPlanner() {
+  $("btn-planner").addEventListener("click", openPlanner);
+  $("pl-back").addEventListener("click", closePlanner);
+  $("pl-prev").addEventListener("click", () => { PL_UI.start = new Date(PL_UI.start.getTime() - 7 * DAY_MS); plRender(); });
+  $("pl-next").addEventListener("click", () => { PL_UI.start = new Date(PL_UI.start.getTime() + 7 * DAY_MS); plRender(); });
+  $("pl-today").addEventListener("click", () => { PL_UI.start = null; PL_UI.sel = plToday(); plRender(); });
+  $("pl-strip").addEventListener("click", (e) => { const d = e.target.closest(".pl-day"); if (!d) return; PL_UI.sel = d.dataset.ymd; if (!PL_UI.edit) $("pl-date").value = PL_UI.sel; plRender(); });
+  $("pl-repeat").addEventListener("change", () => {
+    if ($("pl-repeat").value === "days" && !PL_UI.days.length && $("pl-date").value) PL_UI.days = [plParse($("pl-date").value).getDay()];
+    plDaysUI();
+  });
+  $("pl-days").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const wd = +b.dataset.wd; PL_UI.days = PL_UI.days.includes(wd) ? PL_UI.days.filter(x => x !== wd) : [...PL_UI.days, wd]; plDaysUI();
+  });
+  $("pl-cancel").addEventListener("click", () => plResetForm());
+  $("pl-notify").addEventListener("click", async () => {
+    try { await Notification.requestPermission(); } catch (e) {}
+    plNotifyBtn();
+    toast(Notification.permission === "granted" ? "Notifications on. They show while the app is open." : "Notifications are blocked. You'll still get the pop-up and beep.");
+  });
+  $("pl-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = $("pl-title").value.trim(), date = $("pl-date").value;
+    if (!title || !date) return;
+    const repeat = $("pl-repeat").value;
+    if (repeat === "days" && !PL_UI.days.length) { toast("Pick at least one day"); return; }
+    const until = repeat !== "none" ? ($("pl-until").value || "") : "";
+    if (until && until < date) { toast("The end date is before the start date"); return; }
+    const data = { title, date, time: $("pl-time").value || "", dur: +$("pl-dur").value || 0, remind: +$("pl-remind").value,
+      repeat, days: repeat === "days" ? PL_UI.days.slice() : [], until, subject: $("pl-subject").value.trim(), notes: $("pl-notes").value.trim() };
+    if (PL_UI.edit) {
+      const t = PL.find(x => x.id === PL_UI.edit);
+      if (t) { const changedTime = t.time !== data.time || t.date !== data.date || t.remind !== data.remind; Object.assign(t, data, { updated: nowISO() });
+        if (changedTime) { const fr = plFired(); for (const k of Object.keys(fr)) if (k.startsWith(t.id + "@")) delete fr[k]; localStorage.setItem(PL_FIRED, JSON.stringify(fr)); } }
+      toast("Task updated");
+    } else {
+      PL.push(Object.assign({ id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: nowISO(), doneOn: [] }, data));
+      toast(data.time && data.remind >= 0 ? `Added. I'll remind you ${data.remind ? data.remind + " min before " : "at "}${plFmtTime(data)}.` : "Task added");
+    }
+    await plSave();
+    PL_UI.sel = date;
+    const s = new Date(PL_UI.start || Date.now()); s.setHours(0, 0, 0, 0);
+    const dd = plParse(date);
+    if (dd < s || dd >= new Date(s.getTime() + 7 * DAY_MS)) { PL_UI.start = dd; }
+    plResetForm(date); plRender();
+  });
+  $("planner-view").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const it = b.closest(".pl-item"), t = PL.find(x => x.id === it.dataset.id); if (!t) return;
+    const ymd = it.dataset.ymd;
+    if (b.dataset.act === "done") {
+      t.doneOn = plDone(t, ymd) ? t.doneOn.filter(x => x !== ymd) : [...(t.doneOn || []), ymd];
+      await plSave(); plRender();
+    } else if (b.dataset.act === "edit") plFill(t);
+    else if (b.dataset.act === "del") {
+      if (t.repeat !== "none") {
+        const v = await askChoice("Delete this repeating task?", `<b>${esc(t.title)}</b> repeats ${esc(plRepeatText(t).toLowerCase())}.`,
+          [{ label: "Cancel", value: null, cls: "ghost" }, { label: "Only this day", value: "one" }, { label: "Every day", value: "all", cls: "danger" }]);
+        if (!v) return;
+        if (v === "one") { const prev = plYMD(new Date(plParse(ymd).getTime() - DAY_MS));
+          /* skip one day: copy the rest into a new task starting the day after */
+          const next = plYMD(new Date(plParse(ymd).getTime() + DAY_MS));
+          const rest = Object.assign({}, t, { id: "t" + Date.now().toString(36), date: next, doneOn: (t.doneOn || []).filter(x => x >= next) });
+          if (ymd === t.date) { Object.assign(t, rest, { id: t.id }); }
+          else { t.until = prev; if (!rest.until || rest.until >= next) PL.push(rest); }
+        } else PL = PL.filter(x => x !== t);
+      } else {
+        if (!await askYes("Delete this task?", `<b>${esc(t.title)}</b>`, "Delete", true)) return;
+        PL = PL.filter(x => x !== t);
+      }
+      if (PL_UI.edit === t.id) plResetForm();
+      await plSave(); plRender();
+    }
+  });
+  plBadge();
+  setInterval(plCheckReminders, 20000);
+  setTimeout(plCheckReminders, 3000);
+})();
+
 /* -------- Boot -------- */
 (async () => {
   await openDB();
+  if (!localStorage.getItem(PL_KEY)) { const mp = await metaGet("planner", null); if (Array.isArray(mp) && mp.length) { PL = mp; localStorage.setItem(PL_KEY, JSON.stringify(PL)); plBadge(); } }
   if (!localStorage.getItem(PLAN_KEY)) { const mp = await metaGet("revPlan", null); if (mp) { PLAN = cleanPlan(mp); localStorage.setItem(PLAN_KEY, JSON.stringify(PLAN)); } }
   try { for (const p of await dbAll("pdfs")) await getOutlineIndex(p); } catch (e) {}
   /* Before Dec 15 2026, ticking Done took a question off its schedule.
