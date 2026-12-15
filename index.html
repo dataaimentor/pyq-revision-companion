@@ -866,7 +866,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261215172642">
+<meta name="app-build" content="20261215173733">
 </head>
 <body>
 
@@ -1274,6 +1274,12 @@
     </div>
     <div id="tab-revise" style="display:none;flex:1;overflow-y:auto;padding:12px">
       <div class="sched-note" id="sched-note"></div>
+      <div class="chips" id="rev-chips" style="margin-top:10px">
+        <div class="chip" data-rf="all">All <span class="count" id="rc-all">0</span></div>
+        <div class="chip r" data-rf="r"><span class="dot"></span>Red <span class="count" id="rc-r">0</span></div>
+        <div class="chip b" data-rf="b"><span class="dot"></span>Blue <span class="count" id="rc-b">0</span></div>
+        <div class="chip g" data-rf="g"><span class="dot"></span>Green <span class="count" id="rc-g">0</span></div>
+      </div>
       <div id="due-list" style="margin-top:10px"></div>
     </div>
     <div id="tab-tasks" style="display:none;flex:1;overflow-y:auto;padding:12px 14px">
@@ -3583,9 +3589,16 @@ function updateDueBadge() {
 function renderDueList() {
   try { const sn = $("sched-note"); if (sn) sn.textContent = "Your plan · " + [["r","Red"],["b","Blue"],["g","Green"]].map(([c,n]) => PLAN.colors[c].on ? `${n} ${PLAN.colors[c].gaps.join("/")} d` : `${n} off`).join(" · ") + (PLAN.cap ? ` · up to ${PLAN.cap} a day` : "") + ". Tick Done after revising to move a question to its next gap. Change it in Revision plan on the dashboard."; } catch (e) {}
   const el = $("due-list"); if (!el) return;
-  const dues = todaysBatch(scopedMarks());
+  const allDues = todaysBatch(scopedMarks());
+  const rf = localStorage.getItem("pyq-rev-color") || "all";
+  for (const c of ["all", "r", "b", "g"]) {
+    const n = c === "all" ? allDues.length : allDues.filter(m => (m.colors || []).includes(c)).length;
+    const cnt = $("rc-" + c); if (cnt) cnt.textContent = n;
+  }
+  document.querySelectorAll("#rev-chips .chip").forEach(ch => ch.classList.toggle("active", ch.dataset.rf === rf));
+  const dues = rf === "all" ? allDues : allDues.filter(m => (m.colors || []).includes(rf));
   const waiting = waitingCount(scopedMarks());
-  if (!dues.length) { el.innerHTML = `<p style="color:var(--muted);font-size:12px">Nothing due right now${state.subjectFilter && state.subjectFilter !== "__all" ? " in this subject" : ""}.</p>`; return; }
+  if (!dues.length) { el.innerHTML = `<p style="color:var(--muted);font-size:12px">Nothing ${rf === "all" ? "" : { r: "red ", b: "blue ", g: "green " }[rf]}due right now${state.subjectFilter && state.subjectFilter !== "__all" ? " in this subject" : ""}.</p>`; return; }
   el.innerHTML = "";
   // Group due questions by subject so each subject can be revised on its own
   const groups = new Map();
@@ -3616,6 +3629,10 @@ function renderDueList() {
     w.textContent = `${waiting} more ${waiting === 1 ? "is" : "are"} due but over your daily limit of ${PLAN.cap}. ${waiting === 1 ? "It moves" : "They move"} to tomorrow.`; frag.appendChild(w); }
   el.appendChild(frag);
 }
+
+document.querySelectorAll("#rev-chips .chip").forEach(ch => ch.addEventListener("click", () => {
+  localStorage.setItem("pyq-rev-color", ch.dataset.rf); renderDueList();
+}));
 
 /* -------- Library top actions -------- */
 $("lib-file-input").addEventListener("change", async (e) => {
