@@ -746,6 +746,7 @@
   .stk-row.late .m { color: #f87171; }
   .stk-empty { font-size: 12.5px; color: var(--muted); padding: 8px 2px; }
   .tab .pl-badge { margin-left: 5px; }
+  #btn-sync.warn { border-color: rgba(245,158,11,0.6); color: #fbbf24; }
   .pl-badge { margin-left: 6px; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: rgba(245,158,11,0.2); color: #fbbf24; }
   #planner-view { flex-direction: column; }
   #plan-view { flex-direction: column; background: radial-gradient(1100px 480px at 15% -10%, rgba(16,185,129,0.07), transparent 60%), radial-gradient(900px 500px at 90% 10%, rgba(99,102,241,0.08), transparent 60%), var(--bg); }
@@ -895,6 +896,9 @@
     </button>
     <button class="btn" id="btn-notes" title="Rough notes">
       <svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>Rough notes
+    </button>
+    <button class="btn" id="btn-sync" title="Keep your laptops in sync with Google Drive">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5H7z"/><path d="M12 11v5M9.5 13.5L12 11l2.5 2.5"/></svg><span id="sync-label">Sync</span>
     </button>
     <button class="btn" id="btn-settings" title="Settings">
       <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings
@@ -1315,6 +1319,16 @@
       <label for="opt-notif">Browser notifications when questions are due</label>
     </div>
     <p id="notif-status" style="margin:4px 0 12px;font-size:12px"></p>
+    <h3 style="font-size:14px;margin-top:14px">Sync between laptops (Google Drive)</h3>
+    <p>Your marks, notes, screenshots, plan, tasks and test scores are saved to a hidden app folder in your Google Drive and merged on each laptop. PDF files aren't synced: add the same PDF on each laptop.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <input id="sync-client" placeholder="Google Client ID (…apps.googleusercontent.com)" style="flex:1;min-width:260px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:0 10px;font-size:12.5px">
+    </div>
+    <div class="row" style="gap:8px">
+      <button class="btn primary" id="sync-signin">Sign in with Google</button>
+      <button class="btn ghost hidden" id="sync-signout">Sign out</button>
+    </div>
+    <p id="sync-status" style="margin:4px 0 12px;font-size:12px"></p>
     <h3 style="font-size:14px;margin-top:14px">Backup &amp; restore</h3>
     <p>Marks, notes and schedules live only in this browser. Export JSON to back up or move to another device.</p>
     <div class="row">
@@ -1869,7 +1883,8 @@ async function deletePdf(id) {
   const n = (await dbAll("marks")).filter(m => m.pdfId === id && isMarked(m)).length;
   const choice = await askChoice(`Remove ${rec.name}?`,
     `Deleting removes the PDF and its <b>${n}</b> marked ${n === 1 ? "question" : "questions"} for good.<br>` +
-    `Have a newer copy of this PDF? <b>Replace</b> swaps in the new file and keeps your marks and drawings.`,
+    `Have a newer copy of this PDF? <b>Replace</b> swaps in the new file and keeps your marks and drawings.` +
+    (syncOn() ? `<br><br>Sync is on, so Delete also removes these marks on your other laptop.` : ""),
     [{ label: "Cancel", value: null, cls: "ghost" },
      { label: "Replace with newer file", value: "replace" },
      { label: "Delete", value: "delete", cls: "danger" }]);
@@ -3856,7 +3871,7 @@ $("notes-stamp").addEventListener("click", () => {
   t.focus(); t.selectionStart = t.selectionEnd = t.value.length;
   t.dispatchEvent(new Event("input"));
 });
-$("btn-settings").addEventListener("click", () => { $("modal-mask").classList.add("open"); refreshNotifStatus(); });
+$("btn-settings").addEventListener("click", () => { $("modal-mask").classList.add("open"); refreshNotifStatus(); try { syncUI(); } catch (e) {} });
 $("btn-close-settings").addEventListener("click", () => $("modal-mask").classList.remove("open"));
 $("btn-export-all").addEventListener("click", exportAll);
 $("btn-import-all").addEventListener("click", () => $("import-input").click());
@@ -5446,6 +5461,263 @@ function stkRender() {
   stkRender();
 })();
 
+
+/* ============ GOOGLE DRIVE SYNC ============ */
+/* ---- Sync core: pure functions (tested in node) ---- */
+function syncStable(v) {
+  if (v === undefined) return undefined;
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(x => syncStable(x) ?? "null").join(",") + "]";
+  return "{" + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ":" + syncStable(v[k])).join(",") + "}";
+}
+const syncBaseName = (n) => String(n || "").replace(/(_edited)?\.pdf$/i, "").toLowerCase();
+const syncNameOf = (pid) => String(pid).slice(0, String(pid).lastIndexOf("::"));
+/* Three-way merge of one collection (key -> value). An edit on one side wins over the base;
+   when both sides changed, resolve() decides; an edit beats a delete. */
+function syncMerge3(base, local, remote, resolve) {
+  base = base || {}; local = local || {}; remote = remote || {};
+  const out = {}, keys = new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)]);
+  for (const k of keys) {
+    const b = syncStable(base[k]), l = syncStable(local[k]), r = syncStable(remote[k]);
+    let v;
+    if (l === r) v = local[k];
+    else if (l === b) v = remote[k];
+    else if (r === b) v = local[k];
+    else if (local[k] === undefined) v = remote[k];
+    else if (remote[k] === undefined) v = local[k];
+    else v = resolve ? resolve(local[k], remote[k], k) : local[k];
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+const syncNewer = (a, b) => String((b && (b.updatedAt || b.updated || b.created)) || "") > String((a && (a.updatedAt || a.updated || a.created)) || "") ? b : a;
+const SYNC_COLLECTIONS = {
+  marks: (l, r) => syncNewer(l, r),
+  annots: (l, r) => l,
+  planner: (l, r) => { const w = syncNewer(l, r); return Object.assign({}, w, { doneOn: [...new Set([...(l.doneOn || []), ...(r.doneOn || [])])].sort() }); },
+  tests: (l, r) => syncNewer(l, r),
+  tocDone: (l, r) => [...new Set([...(l || []), ...(r || [])])].sort(),
+  single: (l, r) => l,
+};
+function syncMergeAll(base, local, remote) {
+  const out = { v: 1 };
+  for (const [c, res] of Object.entries(SYNC_COLLECTIONS))
+    out[c] = syncMerge3(base && base[c], local[c], remote && remote[c], res);
+  return out;
+}
+
+/* ---- Sync: local snapshot, apply, Google Drive (hidden app folder) ---- */
+const SYNC_DEFAULT_CLIENT_ID = "";
+const SYNC_FILE = "pyq-sync.json";
+const SYNC_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+const SY = { token: null, exp: 0, client: null, busy: false, lastAt: +localStorage.getItem("pyq-sync-last") || 0, err: "", needTap: false };
+const syncClientId = () => (localStorage.getItem("pyq-sync-client") || SYNC_DEFAULT_CLIENT_ID).trim();
+const syncOn = () => localStorage.getItem("pyq-sync-on") === "1" && !!syncClientId();
+
+async function syncSnapshot() {
+  const shelf = await dbAll("pdfs");
+  const snap = { v: 1, marks: {}, annots: {}, planner: {}, tests: {}, tocDone: {}, single: {} };
+  const where = { marks: {}, annots: {}, toc: {} };
+  for (const m of await dbAll("marks")) {
+    const k = syncBaseName(syncNameOf(m.pdfId)) + "::" + m.qid;
+    const o = Object.assign({}, m, { _pdf: syncNameOf(m.pdfId) }); delete o.id; delete o.pdfId;
+    if (snap.marks[k] && syncNewer(snap.marks[k], o) === snap.marks[k]) continue;
+    snap.marks[k] = o; where.marks[k] = m.id;
+  }
+  for (const a of await dbAll("annots")) {
+    const pid = a.pdfId || syncNameOf(String(a.id));
+    const k = syncBaseName(syncNameOf(pid)) + "::" + a.page;
+    const o = Object.assign({}, a, { _pdf: syncNameOf(pid) }); delete o.id; delete o.pdfId;
+    snap.annots[k] = o; where.annots[k] = a.id;
+  }
+  for (const t of PL) snap.planner[t.id] = t;
+  for (const t of await metaGet("tests", [])) if (t && t.id) snap.tests[t.id] = t;
+  for (const p of shelf) { const d = await metaGet("tocDone::" + p.id, []); if (d.length) { snap.tocDone[syncBaseName(p.name)] = d.slice().sort(); where.toc[syncBaseName(p.name)] = 1; } }
+  snap.single.roughNotes = await metaGet("roughNotes", "");
+  snap.single.testLinks = await metaGet("testLinks", {});
+  snap.single.revPlan = PLAN;
+  snap.single.examDate = await metaGet("examDate", null);
+  /* Items for PDFs this laptop doesn't have yet stay on hold, so they aren't lost. */
+  const hold = await metaGet("syncHold", {});
+  for (const c of ["annots", "tocDone"]) for (const [k, v] of Object.entries(hold[c] || {})) if (!(k in snap[c])) snap[c][k] = v;
+  return { snap, where, shelf };
+}
+
+async function syncApply(merged, local, where, shelf) {
+  const byBase = new Map(shelf.map(p => [syncBaseName(p.name), p.id]));
+  const pidFor = (k, o) => byBase.get(k.slice(0, k.lastIndexOf("::"))) || ((o && o._pdf) ? o._pdf + "::sync" : null);
+  let changed = 0;
+  for (const k of new Set([...Object.keys(local.marks), ...Object.keys(merged.marks)])) {
+    const lv = local.marks[k], mv = merged.marks[k];
+    const have = where.marks[k];
+    const pid = byBase.get(k.slice(0, k.lastIndexOf("::"))) || (have ? have.slice(0, have.lastIndexOf("::")) : pidFor(k, mv));
+    if (syncStable(lv) === syncStable(mv) && (!mv || have === `${pid}::${mv.qid}`)) continue;
+    changed++;
+    if (!mv) { if (have) await dbDel("marks", have); continue; }
+    const rec = Object.assign({}, mv, { pdfId: pid, id: `${pid}::${mv.qid}` }); delete rec._pdf;
+    if (where.marks[k] && where.marks[k] !== rec.id) await dbDel("marks", where.marks[k]);
+    await dbPut("marks", rec);
+  }
+  const hold = { annots: {}, tocDone: {} };
+  for (const k of new Set([...Object.keys(local.annots), ...Object.keys(merged.annots)])) {
+    const lv = local.annots[k], mv = merged.annots[k];
+    const pid = byBase.get(k.slice(0, k.lastIndexOf("::")));
+    if (mv && !pid) { hold.annots[k] = mv; continue; }
+    if (syncStable(lv) === syncStable(mv) && !(mv && !where.annots[k])) continue;
+    if (!mv) { if (where.annots[k]) await dbDel("annots", where.annots[k]); continue; }
+    const rec = Object.assign({}, mv, { pdfId: pid, id: `${pid}::${mv.page}` }); delete rec._pdf;
+    await dbPut("annots", rec); changed++;
+  }
+  for (const k of new Set([...Object.keys(local.tocDone), ...Object.keys(merged.tocDone)])) {
+    const pid = byBase.get(k), mv = merged.tocDone[k];
+    if (!pid) { if (mv) hold.tocDone[k] = mv; continue; }
+    if (syncStable(local.tocDone[k]) === syncStable(mv) && (!mv || where.toc[k])) continue;
+    await metaSet("tocDone::" + pid, mv || []); changed++;
+  }
+  await metaSet("syncHold", hold);
+  if (syncStable(local.planner) !== syncStable(merged.planner)) {
+    PL = Object.values(merged.planner); localStorage.setItem(PL_KEY, JSON.stringify(PL)); await metaSet("planner", PL); changed++;
+  }
+  if (syncStable(local.tests) !== syncStable(merged.tests)) { await metaSet("tests", Object.values(merged.tests)); changed++; }
+  const s = merged.single, ls = local.single;
+  if (syncStable(ls.roughNotes) !== syncStable(s.roughNotes)) { await metaSet("roughNotes", s.roughNotes || ""); try { $("notes-text").value = s.roughNotes || ""; } catch (e) {} changed++; }
+  if (syncStable(ls.testLinks) !== syncStable(s.testLinks)) { await metaSet("testLinks", s.testLinks || {}); changed++; }
+  if (s.revPlan && syncStable(ls.revPlan) !== syncStable(s.revPlan)) { PLAN = cleanPlan(s.revPlan); localStorage.setItem(PLAN_KEY, JSON.stringify(PLAN)); await metaSet("revPlan", PLAN); changed++; }
+  if (s.examDate && s.examDate !== ls.examDate) { await metaSet("examDate", s.examDate); try { examDateStr = s.examDate; } catch (e) {} changed++; }
+  return changed;
+}
+
+async function syncRefreshUI() {
+  try { plBadge(); stkRender(); } catch (e) {}
+  if ($("library-view").classList.contains("active")) renderLibrary();
+  if ($("reader-view").classList.contains("active") && state.pdfId) {
+    state.marks.clear();
+    for (const m of await dbAll("marks")) if (m.pdfId === state.pdfId) state.marks.set(m.qid, m);
+    try { applyFilter(state.currentFilter); refreshOverlaysAllRendered(); updateDueBadge(); await tocLoadTicks(); } catch (e) {}
+  }
+  if ($("planner-view").classList.contains("active")) try { plRender(); } catch (e) {}
+}
+
+/* Google sign-in (token only, no server) */
+function syncLoadGis() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+    s.onload = () => res(); s.onerror = () => rej(new Error("Couldn't load Google sign-in. Sync works in the installed app, not inside Claude."));
+    document.head.appendChild(s);
+  });
+}
+async function syncGetToken(interactive) {
+  if (SY.token && Date.now() < SY.exp - 60000) return SY.token;
+  await syncLoadGis();
+  return new Promise((res, rej) => {
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: syncClientId(), scope: SYNC_SCOPE,
+      login_hint: localStorage.getItem("pyq-sync-email") || undefined,
+      callback: (r) => {
+        if (r.error) return rej(new Error(r.error_description || r.error));
+        SY.token = r.access_token; SY.exp = Date.now() + (r.expires_in || 3600) * 1000; SY.needTap = false; res(SY.token);
+      },
+      error_callback: (e) => rej(new Error(e && e.type === "popup_failed_to_open" ? "needtap" : (e && e.message) || "Sign-in was closed")),
+    });
+    client.requestAccessToken({ prompt: interactive ? "" : "none" });
+  });
+}
+async function syncApi(path, opt = {}) {
+  const tok = await syncGetToken(false);
+  const r = await fetch(path, Object.assign({}, opt, { headers: Object.assign({ Authorization: "Bearer " + tok }, opt.headers || {}) }));
+  if (r.status === 401) { SY.token = null; throw new Error("needtap"); }
+  if (!r.ok) throw new Error(`Google Drive said ${r.status}`);
+  return r;
+}
+async function syncFindFile() {
+  const q = encodeURIComponent(`name='${SYNC_FILE}' and trashed=false`);
+  const j = await (await syncApi(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,modifiedTime)&orderBy=modifiedTime desc`)).json();
+  return (j.files || [])[0] || null;
+}
+async function syncUpload(id, data) {
+  const body = JSON.stringify(data);
+  if (id) return syncApi(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body });
+  const b = "pyqsync" + Date.now();
+  const multi = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: SYNC_FILE, parents: ["appDataFolder"] })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
+  return syncApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body: multi });
+}
+
+async function syncNow(opts = {}) {
+  if (!syncOn() || SY.busy) return;
+  SY.busy = true; SY.err = ""; syncUI();
+  try {
+    if (opts.interactive) await syncGetToken(true);
+    const file = await syncFindFile();
+    const remote = file ? await (await syncApi(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`)).json() : null;
+    const { snap, where, shelf } = await syncSnapshot();
+    const base = await metaGet("syncBase", null);
+    const merged = syncMergeAll(base, snap, remote);
+    const got = await syncApply(merged, snap, where, shelf);
+    if (!remote || syncStable(merged) !== syncStable(Object.assign({ v: 1 }, remote, { savedAt: undefined, by: undefined }))) {
+      await syncUpload(file && file.id, Object.assign({}, merged, { savedAt: nowISO(), by: navigator.userAgent.slice(0, 60) }));
+    }
+    await metaSet("syncBase", merged);
+    SY.lastAt = Date.now(); localStorage.setItem("pyq-sync-last", String(SY.lastAt));
+    if (got) { await syncRefreshUI(); if (opts.interactive || opts.toast) toast(`Synced. ${got} ${got === 1 ? "change" : "changes"} from your other laptop.`); }
+    else if (opts.interactive) toast("Synced. Everything is up to date.");
+  } catch (e) {
+    if (String(e.message).includes("needtap") || /interaction|consent|login/i.test(e.message)) { SY.needTap = true; SY.err = ""; }
+    else { SY.err = e.message || String(e); if (opts.interactive) toast("Sync failed: " + SY.err); }
+    console.warn("sync", e);
+  } finally { SY.busy = false; syncUI(); }
+}
+
+function syncAgo(t) {
+  if (!t) return "never";
+  const s = Math.round((Date.now() - t) / 1000);
+  return s < 60 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : new Date(t).toLocaleDateString();
+}
+function syncUI() {
+  const b = $("btn-sync"), lab = $("sync-label");
+  if (b) {
+    b.classList.toggle("warn", syncOn() && (SY.needTap || !!SY.err));
+    lab.textContent = !syncOn() ? "Sync" : SY.busy ? "Syncing…" : SY.needTap ? "Tap to sync" : SY.err ? "Sync failed" : "Synced " + syncAgo(SY.lastAt);
+    b.title = !syncOn() ? "Keep your laptops in sync with Google Drive" : SY.err ? SY.err : "Sync now";
+  }
+  const st = $("sync-status");
+  if (st) {
+    st.textContent = !syncClientId() ? "Paste the Client ID from Google Cloud first." :
+      !syncOn() ? "Not signed in on this laptop." :
+      `Signed in${localStorage.getItem("pyq-sync-email") ? " as " + localStorage.getItem("pyq-sync-email") : ""}. Last sync ${syncAgo(SY.lastAt)}.` + (SY.err ? " Last error: " + SY.err : "");
+    $("sync-signin").textContent = syncOn() ? "Sync now" : "Sign in with Google";
+    $("sync-signout").classList.toggle("hidden", !syncOn());
+    $("sync-client").value = localStorage.getItem("pyq-sync-client") || SYNC_DEFAULT_CLIENT_ID;
+  }
+}
+async function syncSignIn() {
+  if (!syncClientId()) { toast("Paste the Client ID first"); $("sync-client").focus(); return; }
+  try {
+    await syncGetToken(true);
+    localStorage.setItem("pyq-sync-on", "1");
+    try { const j = await (await syncApi("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")).json(); if (j.user) localStorage.setItem("pyq-sync-email", j.user.emailAddress); } catch (e) {}
+    syncUI();
+    await syncNow({ interactive: true });
+  } catch (e) { toast("Sign-in didn't finish: " + (e.message === "needtap" ? "the pop-up was blocked" : e.message)); }
+}
+(function bindSync() {
+  $("btn-sync").addEventListener("click", () => {
+    if (!syncOn()) { $("modal-mask").classList.add("open"); refreshNotifStatus(); syncUI(); return; }
+    syncNow({ interactive: true });
+  });
+  $("sync-signin").addEventListener("click", () => syncOn() ? syncNow({ interactive: true }) : syncSignIn());
+  $("sync-signout").addEventListener("click", () => {
+    try { if (SY.token) google.accounts.oauth2.revoke(SY.token, () => {}); } catch (e) {}
+    SY.token = null; localStorage.removeItem("pyq-sync-on"); localStorage.removeItem("pyq-sync-email");
+    toast("Signed out. Your data stays on this laptop and in your Drive."); syncUI();
+  });
+  $("sync-client").addEventListener("change", (e) => { const v = e.target.value.trim(); if (v) localStorage.setItem("pyq-sync-client", v); else localStorage.removeItem("pyq-sync-client"); SY.token = null; syncUI(); });
+  setInterval(() => { syncUI(); if (syncOn() && !SY.needTap) syncNow(); }, 3 * 60000);
+  document.addEventListener("visibilitychange", () => { if (syncOn() && !SY.needTap) syncNow({ toast: document.visibilityState === "visible" }); });
+  syncUI();
+})();
+
 /* -------- Boot -------- */
 (async () => {
   await openDB();
@@ -5461,6 +5733,7 @@ function stkRender() {
     await metaSet("doneFix1", true);
   }
   await initNotes();
+  if (syncOn()) setTimeout(() => syncNow({ toast: true }), 1500);
   initCountdown();
   await renderLibrary();
   window.postMessage({ type: "pyq-app-ready" }, location.origin);
