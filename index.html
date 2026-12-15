@@ -866,6 +866,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
+<meta name="app-build" content="20261215171028">
 </head>
 <body>
 
@@ -4296,6 +4297,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden" && _autoSaveT) { clearTimeout(_autoSaveT); _autoSaveT = null; autoSavePdfFile(); }
 });
 async function autoSavePdfFile() {
+  _autoSaveT = null;
   const rec = state.pdfRecord;
   if (!rec || !rec.handle || _autoSaving) return;
   try {
@@ -5864,7 +5866,64 @@ async function syncSignIn() {
   syncAllPdfs();
   checkDueAndNotify();
   setInterval(checkDueAndNotify, 30 * 60 * 1000);
+  appUpdateInit();
 })();
+
+/* ============ AUTO-UPDATE (installed app) ============
+   Every 5 minutes, look for a newer build on the site. When one is there, reload at a
+   quiet moment (app in the background, or no clicks or keys for 45 seconds), then
+   reopen the same PDF at the same spot. Inside Claude there is no build tag, so it's off. */
+function appUpdateInit() {
+  const mine = document.querySelector('meta[name="app-build"]')?.content;
+  resumeAfterUpdate();
+  if (!mine) return;
+  let newer = false, lastInput = Date.now();
+  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) document.addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+  const check = async () => {
+    if (newer) return;
+    try {
+      const html = await (await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
+      const m = html.match(/<meta name="app-build" content="([^"]+)"/);
+      if (m && m[1] !== mine) newer = true;
+    } catch (e) {}
+  };
+  const quiet = () => !SY.busy && !SY.pending && !_autoSaving && !_autoSaveT && !document.querySelector(".ask-wrap") && !$("modal-mask").classList.contains("open") &&
+    !["INPUT", "TEXTAREA"].includes(document.activeElement && document.activeElement.tagName);
+  const maybeReload = () => {
+    if (!newer || !quiet()) return;
+    if (document.visibilityState === "hidden" || Date.now() - lastInput > 45000) { saveResumeSpot(); location.reload(); }
+  };
+  setTimeout(check, 20000);
+  setInterval(check, 5 * 60000);
+  setInterval(maybeReload, 5000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") maybeReload(); else check(); });
+}
+function saveResumeSpot() {
+  try {
+    const spot = { at: Date.now() };
+    if ($("reader-view").classList.contains("active") && state.pdfId) {
+      const n = parseInt($("page-input").value) || 1, s = state.pageSlots[n - 1];
+      spot.pdfId = state.pdfId; spot.page = n;
+      spot.into = s ? ($("viewer").scrollTop - s.shell.offsetTop) / Math.max(1, s.shell.offsetHeight) : 0;
+    } else spot.view = (document.querySelector(".view.active") || {}).id || "";
+    sessionStorage.setItem("pyq-resume", JSON.stringify(spot));
+  } catch (e) {}
+}
+async function resumeAfterUpdate() {
+  let spot = null;
+  try { spot = JSON.parse(sessionStorage.getItem("pyq-resume") || "null"); sessionStorage.removeItem("pyq-resume"); } catch (e) {}
+  if (!spot || Date.now() - spot.at > 120000) return;
+  try {
+    if (spot.pdfId) {
+      await openPdf(spot.pdfId);
+      const go = () => { gotoPageTop(spot.page || 1); const s = state.pageSlots[(spot.page || 1) - 1]; if (s) $("viewer").scrollTop += (spot.into || 0) * s.shell.offsetHeight; };
+      go(); setTimeout(go, 600); setTimeout(go, 1500);
+    } else if (spot.view === "plan-view") $("btn-plan")?.click();
+    else if (spot.view === "planner-view") $("btn-planner")?.click();
+    else if (spot.view === "tests-view") $("btn-tests")?.click();
+    toast("Updated to the latest version");
+  } catch (e) {}
+}
 </script>
 </body>
 </html>
