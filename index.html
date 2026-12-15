@@ -3385,6 +3385,14 @@ async function nextHit(dir, first=false) {
   }
 }
 
+/* Ctrl+S saves into the PDF (not the web page) */
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "s" || e.key === "S")) {
+    e.preventDefault(); e.stopPropagation();
+    if ($("reader-view").classList.contains("active") && state.pdfRecord) { clearTimeout(_autoSaveT); saveAnnotatedPdf(); }
+    else toast("Your marks and notes save automatically.");
+  }
+}, true);
 /* -------- Keyboard -------- */
 document.addEventListener("keydown", (e) => {
   if (!$("reader-view").classList.contains("active")) return;
@@ -4011,6 +4019,7 @@ async function savePageAnnotations(slot) {
   const key = `${state.pdfId}::${slot.pageNum}`;
   await dbPut("annots", { id: key, pdfId: state.pdfId, page: slot.pageNum,
                            strokes: state.annotations.get(slot.pageNum) || [] });
+  scheduleAutoSavePdf();
 }
 
 function repaintAnnot(slot) {
@@ -4207,14 +4216,15 @@ $("btn-two-page").addEventListener("click", () => {
 });
 $("btn-save-pdf").addEventListener("click", saveAnnotatedPdf);
 
-async function saveAnnotatedPdf() {
-  if (!window.PDFLib) { toast("PDF-lib didn't load — try again in a moment."); return; }
+async function saveAnnotatedPdf(opts) {
+  const auto = !!(opts && opts.auto);
+  if (!window.PDFLib) { if (!auto) toast("PDF-lib didn't load — try again in a moment."); return; }
   if (!state.pdfRecord) return;
   // Ask for the file first, while the click still counts: the browser only
   // allows its permission prompt or file picker right after a click.
-  const target = await getSaveTarget(state.pdfRecord);
+  const target = auto ? opts.target : await getSaveTarget(state.pdfRecord);
   if (target === "cancel") { toast("Save canceled."); return; }
-  toast("Saving your marks into the PDF…");
+  if (!auto) toast("Saving your marks into the PDF…");
   const { PDFDocument, rgb } = window.PDFLib;
   const srcBuf = await state.pdfRecord.blob.arrayBuffer();
   const doc = await PDFDocument.load(srcBuf, { ignoreEncryption: true });
@@ -4267,7 +4277,34 @@ async function saveAnnotatedPdf() {
     }
   }
   const bytes = await doc.save();
+  if (auto) {
+    const w = await target.createWritable();
+    await w.write(new Blob([bytes], { type: "application/pdf" })); await w.close();
+    const b = $("btn-save-pdf"); if (b) b.title = "Auto-saved into the PDF at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return;
+  }
   await writeBackPdf(state.pdfRecord, bytes, target);
+}
+/* Auto-save: a few seconds after you draw or type, write into the same PDF file,
+   but only when the browser already lets the app write to it (no prompts). */
+let _autoSaveT = null, _autoSaving = false;
+function scheduleAutoSavePdf() {
+  clearTimeout(_autoSaveT);
+  _autoSaveT = setTimeout(autoSavePdfFile, 5000);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && _autoSaveT) { clearTimeout(_autoSaveT); _autoSaveT = null; autoSavePdfFile(); }
+});
+async function autoSavePdfFile() {
+  const rec = state.pdfRecord;
+  if (!rec || !rec.handle || _autoSaving) return;
+  try {
+    const perm = rec.handle.queryPermission ? await rec.handle.queryPermission({ mode: "readwrite" }) : "granted";
+    if (perm !== "granted") { const b = $("btn-save-pdf"); if (b) b.title = "Click Save (or Ctrl+S) once to let the app keep this PDF saved"; return; }
+    _autoSaving = true;
+    await saveAnnotatedPdf({ auto: true, target: rec.handle });
+  } catch (e) { console.warn("auto-save failed", e); }
+  finally { _autoSaving = false; }
 }
 
 /* Save into the same PDF file: write straight to the original file when the
