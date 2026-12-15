@@ -5699,7 +5699,7 @@ async function syncSignIn() {
     SY.token = null; localStorage.removeItem("pyq-sync-on"); localStorage.removeItem("pyq-sync-email");
     toast("Signed out. Your data stays on this laptop and in your Drive."); syncUI();
   });
-  setInterval(() => { syncUI(); if (syncOn() && !SY.needTap) syncNow(); }, 3 * 60000);
+  setInterval(() => { syncUI(); if (syncOn() && !SY.needTap) syncNow(); }, 2 * 60000);
   document.addEventListener("visibilitychange", () => { if (syncOn() && !SY.needTap) syncNow({ toast: document.visibilityState === "visible" }); });
   syncUI();
 })();
