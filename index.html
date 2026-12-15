@@ -1378,8 +1378,9 @@ function openDB() {
 }
 const _tx = (s, m="readonly") => db.transaction(s, m).objectStore(s);
 const dbGet = (s, k) => new Promise((res, rej) => { const r=_tx(s).get(k); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
-const dbPut = (s, v) => new Promise((res, rej) => { const r=_tx(s,"readwrite").put(v); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); });
-const dbDel = (s, k) => new Promise((res, rej) => { const r=_tx(s,"readwrite").delete(k); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); });
+const _dbNote = (s, k) => { try { if (window.__dbChanged) window.__dbChanged(s, k); } catch (e) {} };
+const dbPut = (s, v) => new Promise((res, rej) => { const r=_tx(s,"readwrite").put(v); r.onsuccess=()=>{ res(); _dbNote(s, v && (v.key || v.id)); }; r.onerror=()=>rej(r.error); });
+const dbDel = (s, k) => new Promise((res, rej) => { const r=_tx(s,"readwrite").delete(k); r.onsuccess=()=>{ res(); _dbNote(s, k); }; r.onerror=()=>rej(r.error); });
 const dbAll = (s) => new Promise((res, rej) => { const r=_tx(s).getAll(); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
 const metaGet = async (k, d) => { const v = await dbGet("meta", k); return v ? v.value : d; };
 const metaSet = (k, v) => dbPut("meta", { key: k, value: v });
@@ -5713,8 +5714,9 @@ async function syncPdfFiles(pdfs, opts = {}) {
 }
 
 async function syncNow(opts = {}) {
-  if (!syncOn() || SY.busy) return;
-  SY.busy = true; SY.err = ""; syncUI();
+  if (!syncOn()) return;
+  if (SY.busy) { SY.again = true; return; }
+  SY.busy = true; SY.again = false; SY.err = ""; syncUI();
   try {
     if (opts.interactive) await syncGetToken(true);
     const file = await syncFindFile();
@@ -5736,8 +5738,19 @@ async function syncNow(opts = {}) {
     if (String(e.message).includes("needtap") || /interaction|consent|login/i.test(e.message)) { SY.needTap = true; SY.err = ""; }
     else { SY.err = e.message || String(e); if (opts.interactive) toast("Sync failed: " + SY.err); }
     console.warn("sync", e);
-  } finally { SY.busy = false; syncUI(); }
+  } finally {
+    SY.busy = false; syncUI();
+    if (SY.again && !SY.needTap) { SY.again = false; setTimeout(() => syncNow(), 1000); }
+  }
 }
+/* Sync a few seconds after any change you make (one upload for a burst of edits). */
+const SYNC_SKIP_META = /^(dotsync::|oidx::|syncBase$|syncHold$)/;
+window.__dbChanged = (store, key) => {
+  if (!syncOn() || SY.needTap) return;
+  if (SY.busy) return; /* writes made by sync itself, or caught by the 30-second check */
+  if (store === "meta" && SYNC_SKIP_META.test(String(key || ""))) return;
+  clearTimeout(SY.soon); SY.soon = setTimeout(() => syncNow(), 4000);
+};
 
 function syncAgo(t) {
   if (!t) return "never";
@@ -5775,7 +5788,7 @@ async function syncSignIn() {
     SY.token = null; localStorage.removeItem("pyq-sync-on"); localStorage.removeItem("pyq-sync-email");
     toast("Signed out. Your data stays on this laptop and in your Drive."); syncUI();
   });
-  setInterval(() => { syncUI(); if (syncOn() && !SY.needTap) syncNow(); }, 2 * 60000);
+  setInterval(() => { syncUI(); if (syncOn() && !SY.needTap && document.visibilityState === "visible") syncNow(); }, 30000);
   document.addEventListener("visibilitychange", () => { if (syncOn() && !SY.needTap) syncNow({ toast: document.visibilityState === "visible" }); });
   syncUI();
 })();
