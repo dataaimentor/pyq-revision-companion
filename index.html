@@ -866,7 +866,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261215171028">
+<meta name="app-build" content="20261215171751">
 </head>
 <body>
 
@@ -5540,8 +5540,16 @@ function syncMerge3(base, local, remote, resolve) {
   return out;
 }
 const syncNewer = (a, b) => String((b && (b.updatedAt || b.updated || b.created)) || "") > String((a && (a.updatedAt || a.updated || a.created)) || "") ? b : a;
+/* A question you actually marked, noted, ticked done or cleared yourself. The app also
+   keeps blank records for every question it finds; those must never win over yours. */
+const syncTouched = (m) => !!(m && ((m.colors && m.colors.length) || m.done || (m.notes && String(m.notes).trim()) || (m.images && m.images.length) || m.userCleared));
+const syncBestMark = (...c) => {
+  const t = c.filter(syncTouched);
+  if (!t.length) return c.find(x => x !== undefined);
+  return t.reduce((a, b) => syncNewer(a, b));
+};
 const SYNC_COLLECTIONS = {
-  marks: (l, r) => syncNewer(l, r),
+  marks: (l, r) => syncBestMark(l, r),
   annots: (l, r) => l,
   planner: (l, r) => { const w = syncNewer(l, r); return Object.assign({}, w, { doneOn: [...new Set([...(l.doneOn || []), ...(r.doneOn || [])])].sort() }); },
   tests: (l, r) => syncNewer(l, r),
@@ -5553,6 +5561,13 @@ function syncMergeAll(base, local, remote) {
   const out = { v: 1 };
   for (const [c, res] of Object.entries(SYNC_COLLECTIONS))
     out[c] = syncMerge3(base && base[c], local[c], remote && remote[c], res);
+  /* Never let a blank record replace a marked one, whichever side it came from. */
+  const lm = (local && local.marks) || {}, rm = (remote && remote.marks) || {};
+  for (const k of Object.keys(out.marks)) {
+    if (syncTouched(out.marks[k])) continue;
+    const best = syncBestMark(lm[k], rm[k]);
+    if (syncTouched(best)) out.marks[k] = best;
+  }
   return out;
 }
 
@@ -5764,6 +5779,27 @@ async function syncPdfFiles(pdfs, opts = {}) {
   return res;
 }
 
+/* One-time repair: earlier versions let blank question records from one laptop replace
+   marked ones from the other. Drive keeps older copies of the sync file, so take back
+   the newest real mark for each question from those copies. */
+async function syncRescueMarks(fileId, merged) {
+  let revs = [];
+  try { revs = ((await (await syncApi(`https://www.googleapis.com/drive/v3/files/${fileId}/revisions?fields=revisions(id,modifiedTime)&pageSize=200`)).json()).revisions) || []; } catch (e) { return 0; }
+  const best = {};
+  for (const r of revs.slice(-40)) {
+    try {
+      const d = await (await syncApi(`https://www.googleapis.com/drive/v3/files/${fileId}/revisions/${r.id}?alt=media`)).json();
+      for (const [k, m] of Object.entries((d && d.marks) || {})) if (syncTouched(m)) best[k] = best[k] ? syncNewer(best[k], m) : m;
+    } catch (e) {}
+  }
+  let n = 0;
+  for (const [k, m] of Object.entries(best)) {
+    const cur = merged.marks[k];
+    if (cur !== undefined && !syncTouched(cur)) { merged.marks[k] = m; n++; }
+  }
+  return n;
+}
+
 async function syncNow(opts = {}) {
   if (!syncOn()) return;
   if (SY.busy) { SY.again = true; return; }
@@ -5775,6 +5811,11 @@ async function syncNow(opts = {}) {
     const { snap, where, shelf } = await syncSnapshot();
     const base = await metaGet("syncBase", null);
     const merged = syncMergeAll(base, snap, remote);
+    if (file && !(await metaGet("syncRescue1", false))) {
+      const n = await syncRescueMarks(file.id, merged);
+      await metaSet("syncRescue1", true);
+      if (n) toast(`Brought back ${n} marks from earlier syncs`);
+    }
     const got = await syncApply(merged, snap, where, shelf);
     if (!remote || syncStable(merged) !== syncStable(Object.assign({ v: 1 }, remote, { savedAt: undefined, by: undefined }))) {
       await syncUpload(file && file.id, Object.assign({}, merged, { savedAt: nowISO(), by: navigator.userAgent.slice(0, 60) }));
