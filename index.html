@@ -5558,7 +5558,8 @@ function syncMergeAll(base, local, remote) {
 const SYNC_DEFAULT_CLIENT_ID = "1030904496370-aj54nsga13q6s5tn4prk1vmqth8r0837.apps.googleusercontent.com";
 const SYNC_FILE = "pyq-sync.json";
 const SYNC_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
-const SY = { token: null, exp: 0, client: null, busy: false, lastAt: +localStorage.getItem("pyq-sync-last") || 0, err: "", needTap: false };
+const _syTok = (() => { try { return JSON.parse(localStorage.getItem("pyq-sync-tok") || "null"); } catch (e) { return null; } })();
+const SY = { token: _syTok && _syTok.t, exp: (_syTok && _syTok.e) || 0, pending: null, client: null, busy: false, lastAt: +localStorage.getItem("pyq-sync-last") || 0, err: "", needTap: false };
 const syncClientId = () => SYNC_DEFAULT_CLIENT_ID;
 const syncOn = () => localStorage.getItem("pyq-sync-on") === "1" && !!syncClientId();
 
@@ -5659,22 +5660,33 @@ function syncLoadGis() {
     document.head.appendChild(s);
   });
 }
+/* Reuse the Google token across reloads (it lasts about an hour). Never open a
+   sign-in window on its own: only after a click, so reloads don't pop windows. */
 async function syncGetToken(interactive) {
   if (SY.token && Date.now() < SY.exp - 60000) return SY.token;
+  if (!interactive) throw new Error("needtap");
+  if (SY.pending) return SY.pending;
   await syncLoadGis();
-  return new Promise((res, rej) => {
+  SY.pending = new Promise((res, rej) => {
     const client = google.accounts.oauth2.initTokenClient({
       client_id: syncClientId(), scope: SYNC_SCOPE,
       login_hint: localStorage.getItem("pyq-sync-email") || undefined,
       callback: (r) => {
         if (r.error) return rej(new Error(r.error_description || r.error));
-        SY.token = r.access_token; SY.exp = Date.now() + (r.expires_in || 3600) * 1000; SY.needTap = false; res(SY.token);
+        SY.token = r.access_token; SY.exp = Date.now() + (r.expires_in || 3600) * 1000; SY.needTap = false;
+        try { localStorage.setItem("pyq-sync-tok", JSON.stringify({ t: SY.token, e: SY.exp })); } catch (e) {}
+        res(SY.token);
       },
       error_callback: (e) => rej(new Error(e && e.type === "popup_failed_to_open" ? "needtap" : (e && e.message) || "Sign-in was closed")),
     });
-    client.requestAccessToken({ prompt: interactive ? "" : "none" });
-  });
+    client.requestAccessToken({ prompt: "" });
+  }).finally(() => { SY.pending = null; });
+  return SY.pending;
 }
+/* When the hour is up, the next click anywhere in the app quietly renews it. */
+document.addEventListener("pointerdown", () => {
+  if (syncOn() && SY.needTap && !SY.pending && !SY.busy) { SY.needTap = false; syncNow({ interactive: true }); }
+}, true);
 async function syncApi(path, opt = {}) {
   const tok = await syncGetToken(false);
   const r = await fetch(path, Object.assign({}, opt, { headers: Object.assign({ Authorization: "Bearer " + tok }, opt.headers || {}) }));
@@ -5822,7 +5834,7 @@ async function syncSignIn() {
   $("sync-signin").addEventListener("click", () => syncOn() ? syncNow({ interactive: true }) : syncSignIn());
   $("sync-signout").addEventListener("click", () => {
     try { if (SY.token) google.accounts.oauth2.revoke(SY.token, () => {}); } catch (e) {}
-    SY.token = null; localStorage.removeItem("pyq-sync-on"); localStorage.removeItem("pyq-sync-email");
+    SY.token = null; localStorage.removeItem("pyq-sync-tok"); localStorage.removeItem("pyq-sync-on"); localStorage.removeItem("pyq-sync-email");
     toast("Signed out. Your data stays on this laptop and in your Drive."); syncUI();
   });
   setInterval(() => { syncUI(); if (syncOn() && !SY.needTap && document.visibilityState === "visible") syncNow(); }, 30000);
