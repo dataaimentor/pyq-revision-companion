@@ -619,6 +619,7 @@
             transition: background .15s, color .15s, border-color .15s; }
   .tb-btn:hover { background: var(--panel3); color: var(--text); }
   .tb-btn.sq { width: 30px; padding: 0; }
+  #btn-rotate, #btn-two-page { display: none !important; }
   .tb-btn.sm { width: 24px; height: 24px; }
   .tb-btn .ic { width: 16px; height: 16px; flex-shrink: 0; }
   .tb-btn.active { background: rgba(109,111,245,0.18); color: #c7cbff; }
@@ -1172,8 +1173,8 @@
         </div>
       </div>
       <span class="exam-pill" id="exam-pill" title="Days left to the exam"></span>
-      <button class="tb-btn sq" id="btn-rotate" title="Rotate page (R)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
-      <button class="tb-btn sq" id="btn-two-page" title="Two-page layout"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg></button>
+      <button hidden class="tb-btn sq" id="btn-rotate" title="Rotate page (R)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+      <button hidden class="tb-btn sq" id="btn-two-page" title="Two-page layout"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg></button>
       <button class="tb-btn solid" id="btn-save-pdf" title="Save your annotations into this PDF"><svg class="ic" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span>Save</span></button>
       <button class="tb-btn primary" id="btn-revise" title="Revise due questions"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Revise</span><span id="due-badge" class="due-badge" style="display:none">0</span></button>
     </div>
@@ -3309,7 +3310,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "0") $("btn-fit-width").click();
   else if (e.key === "n") { if (state.filtered.length) jumpToMark((state.currentMatchIdx+1) % state.filtered.length); }
   else if (e.key === "p") { if (state.filtered.length) jumpToMark((state.currentMatchIdx-1+state.filtered.length) % state.filtered.length); }
-  else if (e.key === "r" && !e.altKey) { $("btn-rotate").click(); }
+  /* R no longer rotates: the rotate button was removed */
   else if (e.key === "v") { state.tool = "hand"; applyToolUI(); }
   else if (e.key === "h") { state.tool = "highlight"; applyToolUI(); }
   else if (e.key === "t") { state.tool = "text"; applyToolUI(); }
