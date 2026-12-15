@@ -866,7 +866,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261215171751">
+<meta name="app-build" content="20261215172411">
 </head>
 <body>
 
@@ -1818,7 +1818,7 @@ async function addPdfFiles(items) {
    shelf: attach them to the PDF just added when the file name matches. No duplicates. */
 async function adoptOrphanMarks(newId, name) {
   const shelf = new Set((await dbAll("pdfs")).map(p => p.id));
-  const base = (n) => String(n).replace(/(_edited)?\.pdf$/i, "").toLowerCase();
+  const base = (n) => syncBaseName(n);
   const nameOf = (pid) => String(pid).slice(0, String(pid).lastIndexOf("::"));
   const orphans = (await dbAll("marks")).filter(m => !shelf.has(m.pdfId) && m.pdfId !== newId);
   let pick = orphans.filter(m => nameOf(m.pdfId) === name);
@@ -1908,7 +1908,7 @@ async function removePdfLocal(id) {
 /* Which PDFs were added or deleted, and when: lets sync add or remove them on the other laptop. */
 async function pdfLogSet(name, size, deleted) {
   const log = await metaGet("pdfLog", {});
-  log[String(name).replace(/(_edited)?\.pdf$/i, "").toLowerCase()] = { name, size, deleted: !!deleted, updatedAt: new Date().toISOString() };
+  log[syncBaseName(name)] = { name, size, deleted: !!deleted, updatedAt: new Date().toISOString() };
   await metaSet("pdfLog", log);
 }
 
@@ -5519,7 +5519,8 @@ function syncStable(v) {
   if (Array.isArray(v)) return "[" + v.map(x => syncStable(x) ?? "null").join(",") + "]";
   return "{" + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ":" + syncStable(v[k])).join(",") + "}";
 }
-const syncBaseName = (n) => String(n || "").replace(/(_edited)?\.pdf$/i, "").toLowerCase();
+/* One book, whatever the copy is called: "pyq_x_edited.pdf" and "x.pdf" are the same PDF. */
+const syncBaseName = (n) => String(n || "").toLowerCase().replace(/\.pdf$/i, "").replace(/_edited$/, "").replace(/^pyq_/, "");
 const syncNameOf = (pid) => String(pid).slice(0, String(pid).lastIndexOf("::"));
 /* Three-way merge of one collection (key -> value). An edit on one side wins over the base;
    when both sides changed, resolve() decides; an edit beats a delete. */
@@ -5590,7 +5591,7 @@ async function syncSnapshot() {
   for (const m of await dbAll("marks")) {
     const k = syncBaseName(syncNameOf(m.pdfId)) + "::" + m.qid;
     const o = Object.assign({}, m, { _pdf: syncNameOf(m.pdfId) }); delete o.id; delete o.pdfId;
-    if (snap.marks[k] && syncNewer(snap.marks[k], o) === snap.marks[k]) continue;
+    if (snap.marks[k] && syncBestMark(snap.marks[k], o) === snap.marks[k]) continue;
     snap.marks[k] = o; where.marks[k] = m.id;
   }
   for (const a of await dbAll("annots")) {
@@ -5614,12 +5615,12 @@ async function syncSnapshot() {
 
 async function syncApply(merged, local, where, shelf) {
   const byBase = new Map(shelf.map(p => [syncBaseName(p.name), p.id]));
-  const pidFor = (k, o) => byBase.get(k.slice(0, k.lastIndexOf("::"))) || ((o && o._pdf) ? o._pdf + "::sync" : null);
+  const pidFor = (k, o) => byBase.get(syncBaseName(k.slice(0, k.lastIndexOf("::")))) || ((o && o._pdf) ? o._pdf + "::sync" : null);
   let changed = 0;
   for (const k of new Set([...Object.keys(local.marks), ...Object.keys(merged.marks)])) {
     const lv = local.marks[k], mv = merged.marks[k];
     const have = where.marks[k];
-    const pid = byBase.get(k.slice(0, k.lastIndexOf("::"))) || (have ? have.slice(0, have.lastIndexOf("::")) : pidFor(k, mv));
+    const pid = byBase.get(syncBaseName(k.slice(0, k.lastIndexOf("::")))) || (have ? have.slice(0, have.lastIndexOf("::")) : pidFor(k, mv));
     if (syncStable(lv) === syncStable(mv) && (!mv || have === `${pid}::${mv.qid}`)) continue;
     changed++;
     if (!mv) { if (have) await dbDel("marks", have); continue; }
@@ -5630,7 +5631,7 @@ async function syncApply(merged, local, where, shelf) {
   const hold = { annots: {}, tocDone: {} };
   for (const k of new Set([...Object.keys(local.annots), ...Object.keys(merged.annots)])) {
     const lv = local.annots[k], mv = merged.annots[k];
-    const pid = byBase.get(k.slice(0, k.lastIndexOf("::")));
+    const pid = byBase.get(syncBaseName(k.slice(0, k.lastIndexOf("::"))));
     if (mv && !pid) { hold.annots[k] = mv; continue; }
     if (syncStable(lv) === syncStable(mv) && !(mv && !where.annots[k])) continue;
     if (!mv) { if (where.annots[k]) await dbDel("annots", where.annots[k]); continue; }
@@ -5638,7 +5639,7 @@ async function syncApply(merged, local, where, shelf) {
     await dbPut("annots", rec); changed++;
   }
   for (const k of new Set([...Object.keys(local.tocDone), ...Object.keys(merged.tocDone)])) {
-    const pid = byBase.get(k), mv = merged.tocDone[k];
+    const pid = byBase.get(syncBaseName(k)), mv = merged.tocDone[k];
     if (!pid) { if (mv) hold.tocDone[k] = mv; continue; }
     if (syncStable(local.tocDone[k]) === syncStable(mv) && (!mv || where.toc[k])) continue;
     await metaSet("tocDone::" + pid, mv || []); changed++;
@@ -5730,7 +5731,7 @@ async function syncListPdfs() {
   const out = new Map(); let tok = "";
   do {
     const j = await (await syncApi(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&pageSize=200&fields=nextPageToken,files(id,name,size,appProperties)${tok ? "&pageToken=" + tok : ""}`)).json();
-    for (const f of j.files || []) out.set((f.appProperties && f.appProperties.base) || syncBaseName(f.name), f);
+    for (const f of j.files || []) { const k = syncBaseName(f.name); if (out.has(k)) (out.dups = out.dups || []).push(f); else out.set(k, f); }
     tok = j.nextPageToken || "";
   } while (tok);
   return out;
@@ -5751,6 +5752,7 @@ async function syncUploadPdf(key, rec) {
 async function syncPdfFiles(pdfs, opts = {}) {
   const res = { added: 0, removed: 0 };
   const remote = await syncListPdfs();
+  for (const f of remote.dups || []) await syncApi(`https://www.googleapis.com/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
   const shelf = await dbAll("pdfs");
   const local = new Map(shelf.map(p => [syncBaseName(p.name), p]));
   for (const [k, e] of Object.entries(pdfs)) {
@@ -5772,11 +5774,56 @@ async function syncPdfFiles(pdfs, opts = {}) {
       const id = `${rf.name}::${blob.size}`;
       await safePutPdf({ id, name: rf.name, size: blob.size, mime: "application/pdf", addedAt: Date.now(), pageCount, blob: new Blob([buf], { type: "application/pdf" }), handle: null });
       await adoptOrphanMarks(id, rf.name);
+      await dedupeShelf();
       res.added++; toast(`Added ${rf.name} from your other laptop`);
     }
   }
   await metaSet("pdfLog", pdfs);
   return res;
+}
+
+/* Two copies of the same book on the shelf (e.g. "pyq_x_edited.pdf" and "x.pdf"):
+   keep the one with more marks, move every mark, drawing and tick from the other onto
+   it (a real mark beats a blank one; newer wins), then remove the extra copy. */
+async function dedupeShelf() {
+  const shelf = await dbAll("pdfs");
+  const groups = new Map();
+  for (const p of shelf) { const k = syncBaseName(p.name); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
+  const allMarks = await dbAll("marks");
+  const marked = (id) => allMarks.filter(m => m.pdfId === id && isMarked(m)).length;
+  let merged = 0;
+  for (const [k, list] of groups) {
+    if (list.length < 2) continue;
+    list.sort((a, b) => marked(b.id) - marked(a.id) || (b.addedAt || 0) - (a.addedAt || 0));
+    const keep = list[0];
+    for (const dup of list.slice(1)) {
+      const mine = new Map((await dbAll("marks")).filter(m => m.pdfId === keep.id).map(m => [m.qid, m]));
+      for (const m of (await dbAll("marks")).filter(m => m.pdfId === dup.id)) {
+        const cur = mine.get(m.qid);
+        const win = syncBestMark(cur, m);
+        if (win !== cur) { const rec = Object.assign({}, win, { pdfId: keep.id, id: `${keep.id}::${m.qid}` }); await dbPut("marks", rec); mine.set(m.qid, rec); }
+      }
+      for (const a of await dbAll("annots")) {
+        const aid = String(a.id || a.key || "");
+        if (!aid.startsWith(dup.id + "::") || !(a.strokes && a.strokes.length)) continue;
+        const tid = `${keep.id}::${a.page}`, cur = await dbGet("annots", tid);
+        const have = new Set(((cur && cur.strokes) || []).map(x => JSON.stringify(x)));
+        const strokes = ((cur && cur.strokes) || []).concat(a.strokes.filter(x => !have.has(JSON.stringify(x))));
+        await dbPut("annots", Object.assign({}, cur || a, { id: tid, pdfId: keep.id, page: a.page, strokes }));
+      }
+      const t1 = await metaGet("tocDone::" + keep.id, []), t2 = await metaGet("tocDone::" + dup.id, []);
+      if (t2.length) await metaSet("tocDone::" + keep.id, [...new Set([...t1, ...t2])]);
+      await removePdfLocal(dup.id);
+      merged++;
+    }
+  }
+  /* Re-key the add/delete log by book. */
+  const log = await metaGet("pdfLog", {}), nl = {};
+  for (const e of Object.values(log)) { const k = syncBaseName(e.name); nl[k] = nl[k] ? syncNewer(nl[k], e) : e; }
+  for (const p of await dbAll("pdfs")) { const k = syncBaseName(p.name); if (!nl[k] || nl[k].deleted) nl[k] = { name: p.name, size: p.size, deleted: false, updatedAt: new Date().toISOString() }; }
+  if (syncStable(nl) !== syncStable(log)) await metaSet("pdfLog", nl);
+  if (merged) { toast(`Merged ${merged} duplicate ${merged === 1 ? "PDF" : "PDFs"}: kept every mark`); try { renderLibrary(); } catch (e) {} }
+  return merged;
 }
 
 /* One-time repair: earlier versions let blank question records from one laptop replace
@@ -5900,6 +5947,7 @@ async function syncSignIn() {
     await metaSet("doneFix1", true);
   }
   await initNotes();
+  try { await dedupeShelf(); } catch (e) { console.warn("dedupe", e); }
   if (syncOn()) setTimeout(() => syncNow({ toast: true }), 1500);
   initCountdown();
   await renderLibrary();
