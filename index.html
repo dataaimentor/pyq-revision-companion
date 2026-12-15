@@ -167,6 +167,14 @@
   .toc-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
   .toc-list { flex: 1; overflow-y: auto; padding: 2px 8px 16px; }
   .toc-node { font-size: 12.5px; margin: 1px 0; }
+  .toc-tick { display: none; width: 16px; height: 16px; flex: 0 0 auto; border-radius: 5px; border: 1.5px solid rgba(255,255,255,0.28);
+              background: none; cursor: pointer; padding: 0; color: #fff; font-size: 10px; line-height: 1; margin-right: 2px; }
+  .toc-ticks-on .toc-tick { display: inline-grid; place-items: center; }
+  .toc-tick.on { background: #10b981; border-color: #10b981; }
+  .toc-tick.part { border-color: #10b981; background: rgba(16,185,129,0.25); }
+  .toc-ticks-on .toc-node.tdone > .label > .txt { color: #6ee7b7; }
+  #toc-ticks.active { color: #10b981; background: rgba(16,185,129,0.14); }
+  .toc-prog { font-size: 10.5px; color: #6ee7b7; letter-spacing: 0; text-transform: none; margin-left: 8px; }
   .toc-node .label { padding: 5px 8px; cursor: pointer; border-radius: 6px;
                      display: flex; align-items: center; gap: 6px; user-select: none;
                      color: var(--text); transition: background .1s, color .1s; }
@@ -1209,7 +1217,11 @@
     <div class="resizer" id="toc-resizer" title="Drag to resize"></div>
     <div class="toc-header">
       <span>Table of Contents</span>
+      <span class="toc-prog hidden" id="toc-prog"></span>
       <span class="spacer"></span>
+      <button class="pane-btn" id="toc-ticks" title="Show tick boxes to mark topics you've finished">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+      </button>
       <button class="pane-btn" id="toc-collapse" title="Hide table of contents">
         <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
@@ -3060,7 +3072,7 @@ async function renderTOC() {
     return;
   }
   state._toc = outline;
-  const build = (items, depth) => {
+  const build = (items, depth, keyPrefix) => {
     const container = document.createDocumentFragment();
     for (const it of items) {
       const node = document.createElement("div");
@@ -3069,12 +3081,13 @@ async function renderTOC() {
       const label = document.createElement("div");
       label.className = "label";
       // Default: children collapsed (caret pointing right).
-      label.innerHTML = `<span class="caret ${hasKids?"":"hidden"}">▶</span><span class="txt">${esc(it.title)}</span>`;
+      node.dataset.key = (keyPrefix ? keyPrefix + " › " : "") + it.title;
+      label.innerHTML = `<span class="caret ${hasKids?"":"hidden"}">▶</span><button class="toc-tick" title="Mark this topic done"></button><span class="txt">${esc(it.title)}</span>`;
       node.appendChild(label);
       if (hasKids) {
         const kids = document.createElement("div");
         kids.className = "toc-children collapsed";
-        kids.appendChild(build(it.items, depth+1));
+        kids.appendChild(build(it.items, depth+1, node.dataset.key));
         node.appendChild(kids);
         label.querySelector(".caret").addEventListener("click", (e) => {
           e.stopPropagation();
@@ -3093,8 +3106,62 @@ async function renderTOC() {
     }
     return container;
   };
-  list.appendChild(build(outline, 0));
+  list.appendChild(build(outline, 0, ""));
+  await tocLoadTicks();
 }
+
+/* Tick off finished topics in the table of contents. The tick boxes show only while the toggle is on. */
+const TOC_TICKS_KEY = "pyq-toc-ticks";
+let tocDone = new Set();
+async function tocLoadTicks() {
+  tocDone = new Set(state.pdfId ? await metaGet("tocDone::" + state.pdfId, []) : []);
+  tocApplyTicks();
+}
+function tocApplyTicks() {
+  const on = localStorage.getItem(TOC_TICKS_KEY) === "1";
+  $("toc-list").classList.toggle("toc-ticks-on", on);
+  $("toc-ticks").classList.toggle("active", on);
+  $("toc-ticks").title = on ? "Hide tick boxes" : "Show tick boxes to mark topics you've finished";
+  let leaves = 0, doneLeaves = 0;
+  /* Work bottom-up: a topic with sub-topics is done when all of them are. */
+  const nodes = [...$("toc-list").querySelectorAll(".toc-node")].reverse();
+  const st = new Map();
+  for (const n of nodes) {
+    const kids = n.querySelector(":scope > .toc-children");
+    let done, part;
+    if (kids) {
+      const ks = [...kids.querySelectorAll(":scope > .toc-node")].map(k => st.get(k));
+      done = ks.length > 0 && ks.every(s => s.done);
+      part = !done && ks.some(s => s.done || s.part);
+    } else {
+      done = tocDone.has(n.dataset.key); part = false;
+      leaves++; if (done) doneLeaves++;
+    }
+    st.set(n, { done, part });
+    n.classList.toggle("tdone", done);
+    const b = n.querySelector(":scope > .label > .toc-tick");
+    if (b) { b.classList.toggle("on", done); b.classList.toggle("part", part); b.textContent = done ? "✓" : ""; b.title = done ? "Mark not done" : "Mark this topic done"; }
+  }
+  const pr = $("toc-prog");
+  pr.textContent = leaves ? `${doneLeaves}/${leaves} done` : "";
+  pr.classList.toggle("hidden", !on || !leaves);
+}
+$("toc-ticks").addEventListener("click", () => {
+  localStorage.setItem(TOC_TICKS_KEY, localStorage.getItem(TOC_TICKS_KEY) === "1" ? "0" : "1");
+  tocApplyTicks();
+});
+$("toc-list").addEventListener("click", async (e) => {
+  const b = e.target.closest(".toc-tick"); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const n = b.closest(".toc-node");
+  const leafKeys = n.querySelector(":scope > .toc-children")
+    ? [...n.querySelectorAll(".toc-node")].filter(x => !x.querySelector(":scope > .toc-children")).map(x => x.dataset.key)
+    : [n.dataset.key];
+  const makeDone = !n.classList.contains("tdone");
+  leafKeys.forEach(k => makeDone ? tocDone.add(k) : tocDone.delete(k));
+  tocApplyTicks();
+  if (state.pdfId) await metaSet("tocDone::" + state.pdfId, [...tocDone]);
+}, true);
 
 $("toc-search-input").addEventListener("input", (e) => {
   const q = e.target.value.trim().toLowerCase();
@@ -3820,7 +3887,7 @@ async function exportAll() {
   const marks = await dbAll("marks");
   const pdfs = (await dbAll("pdfs")).map(p => ({id:p.id, name:p.name, size:p.size, pageCount:p.pageCount, addedAt:p.addedAt}));
   await download(`pyq-backup-${new Date().toISOString().slice(0,10)}.json`,
-                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", ""), tests: await metaGet("tests", []), testLinks: await metaGet("testLinks", {}), revPlan: PLAN, planner: PL }, null, 2));
+                 JSON.stringify({ exportedAt: nowISO(), pdfs, marks, roughNotes: await metaGet("roughNotes", ""), tests: await metaGet("tests", []), testLinks: await metaGet("testLinks", {}), revPlan: PLAN, planner: PL, tocDone: Object.fromEntries(await Promise.all(pdfs.map(async p => [p.id, await metaGet("tocDone::" + p.id, [])]))) }, null, 2));
 }
 async function importAll(data) {
   if (!data || !data.marks) throw new Error();
@@ -3840,6 +3907,11 @@ async function importAll(data) {
     const cur = await metaGet("tests", []), have = new Set(cur.map(t => t.id));
     for (const t of data.tests) if (t && t.id && !have.has(t.id)) cur.push(t);
     await metaSet("tests", cur);
+  }
+  if (data.tocDone && typeof data.tocDone === "object") {
+    for (const [pid, keys] of Object.entries(data.tocDone)) if (Array.isArray(keys) && keys.length) {
+      const cur = new Set(await metaGet("tocDone::" + pid, [])); keys.forEach(k => cur.add(k)); await metaSet("tocDone::" + pid, [...cur]);
+    }
   }
   if (Array.isArray(data.planner) && data.planner.length) {
     const have = new Set(PL.map(t => t.id)); let n = 0;
