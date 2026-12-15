@@ -897,9 +897,6 @@
     <button class="btn" id="btn-notes" title="Rough notes">
       <svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>Rough notes
     </button>
-    <button class="btn" id="btn-sync" title="Keep your laptops in sync with Google Drive">
-      <svg class="ic" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5H7z"/><path d="M12 11v5M9.5 13.5L12 11l2.5 2.5"/></svg><span id="sync-label">Sync</span>
-    </button>
     <button class="btn" id="btn-settings" title="Settings">
       <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings
     </button>
@@ -1321,9 +1318,6 @@
     <p id="notif-status" style="margin:4px 0 12px;font-size:12px"></p>
     <h3 style="font-size:14px;margin-top:14px">Sync between laptops (Google Drive)</h3>
     <p>Your marks, notes, screenshots, plan, tasks and test scores are saved to a hidden app folder in your Google Drive and merged on each laptop. PDF files aren't synced: add the same PDF on each laptop.</p>
-    <div class="row" style="flex-wrap:wrap;gap:8px">
-      <input id="sync-client" placeholder="Google Client ID (…apps.googleusercontent.com)" style="flex:1;min-width:260px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:0 10px;font-size:12.5px">
-    </div>
     <div class="row" style="gap:8px">
       <button class="btn primary" id="sync-signin">Sign in with Google</button>
       <button class="btn ghost hidden" id="sync-signout">Sign out</button>
@@ -5511,7 +5505,7 @@ const SYNC_DEFAULT_CLIENT_ID = "1030904496370-aj54nsga13q6s5tn4prk1vmqth8r0837.a
 const SYNC_FILE = "pyq-sync.json";
 const SYNC_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const SY = { token: null, exp: 0, client: null, busy: false, lastAt: +localStorage.getItem("pyq-sync-last") || 0, err: "", needTap: false };
-const syncClientId = () => (localStorage.getItem("pyq-sync-client") || SYNC_DEFAULT_CLIENT_ID).trim();
+const syncClientId = () => SYNC_DEFAULT_CLIENT_ID;
 const syncOn = () => localStorage.getItem("pyq-sync-on") === "1" && !!syncClientId();
 
 async function syncSnapshot() {
@@ -5683,16 +5677,13 @@ function syncUI() {
   }
   const st = $("sync-status");
   if (st) {
-    st.textContent = !syncClientId() ? "Paste the Client ID from Google Cloud first." :
-      !syncOn() ? "Not signed in on this laptop." :
-      `Signed in${localStorage.getItem("pyq-sync-email") ? " as " + localStorage.getItem("pyq-sync-email") : ""}. Last sync ${syncAgo(SY.lastAt)}.` + (SY.err ? " Last error: " + SY.err : "");
+    st.textContent = !syncOn() ? "Not signed in on this laptop." :
+      `Signed in${localStorage.getItem("pyq-sync-email") ? " as " + localStorage.getItem("pyq-sync-email") : ""}. ` + (SY.busy ? "Syncing…" : SY.needTap ? "Tap Sync now to sign in again." : `Last sync ${syncAgo(SY.lastAt)}.`) + (SY.err && !SY.needTap ? " Last error: " + SY.err : "");
     $("sync-signin").textContent = syncOn() ? "Sync now" : "Sign in with Google";
     $("sync-signout").classList.toggle("hidden", !syncOn());
-    $("sync-client").value = localStorage.getItem("pyq-sync-client") || SYNC_DEFAULT_CLIENT_ID;
   }
 }
 async function syncSignIn() {
-  if (!syncClientId()) { toast("Paste the Client ID first"); $("sync-client").focus(); return; }
   try {
     await syncGetToken(true);
     localStorage.setItem("pyq-sync-on", "1");
@@ -5702,17 +5693,12 @@ async function syncSignIn() {
   } catch (e) { toast("Sign-in didn't finish: " + (e.message === "needtap" ? "the pop-up was blocked" : e.message)); }
 }
 (function bindSync() {
-  $("btn-sync").addEventListener("click", () => {
-    if (!syncOn()) { $("modal-mask").classList.add("open"); refreshNotifStatus(); syncUI(); return; }
-    syncNow({ interactive: true });
-  });
   $("sync-signin").addEventListener("click", () => syncOn() ? syncNow({ interactive: true }) : syncSignIn());
   $("sync-signout").addEventListener("click", () => {
     try { if (SY.token) google.accounts.oauth2.revoke(SY.token, () => {}); } catch (e) {}
     SY.token = null; localStorage.removeItem("pyq-sync-on"); localStorage.removeItem("pyq-sync-email");
     toast("Signed out. Your data stays on this laptop and in your Drive."); syncUI();
   });
-  $("sync-client").addEventListener("change", (e) => { const v = e.target.value.trim(); if (v) localStorage.setItem("pyq-sync-client", v); else localStorage.removeItem("pyq-sync-client"); SY.token = null; syncUI(); });
   setInterval(() => { syncUI(); if (syncOn() && !SY.needTap) syncNow(); }, 3 * 60000);
   document.addEventListener("visibilitychange", () => { if (syncOn() && !SY.needTap) syncNow({ toast: document.visibilityState === "visible" }); });
   syncUI();
