@@ -1807,8 +1807,10 @@ async function addPdfFiles(items) {
     if (adopted) toast(`Matched ${adopted} saved marks to ${f.name}`);
     toast(`Added ${f.name}. Reading the dots already in it…`);
     queueDotSync(id);
+    await pdfLogSet(f.name, f.size, false);
   }
   renderLibrary();
+  if (typeof syncOn === "function" && syncOn()) setTimeout(() => syncNow({ toast: true }), 3000);
 }
 /* Marks from a backup, or from an older copy of this PDF, that belong to no PDF on the
    shelf: attach them to the PDF just added when the file name matches. No duplicates. */
@@ -1878,12 +1880,20 @@ async function deletePdf(id) {
   const choice = await askChoice(`Remove ${rec.name}?`,
     `Deleting removes the PDF and its <b>${n}</b> marked ${n === 1 ? "question" : "questions"} for good.<br>` +
     `Have a newer copy of this PDF? <b>Replace</b> swaps in the new file and keeps your marks and drawings.` +
-    (syncOn() ? `<br><br>Sync is on, so Delete also removes these marks on your other laptop.` : ""),
+    (syncOn() ? `<br><br>Sync is on, so Delete also removes this PDF and its marks from Google Drive and your other laptop.` : ""),
     [{ label: "Cancel", value: null, cls: "ghost" },
      { label: "Replace with newer file", value: "replace" },
      { label: "Delete", value: "delete", cls: "danger" }]);
   if (choice === "replace") return replacePdfFile(id);
   if (choice !== "delete") return;
+  await removePdfLocal(id);
+  await pdfLogSet(rec.name, rec.size, true);
+  toast(`Deleted ${rec.name}`);
+  renderLibrary();
+  if (syncOn()) setTimeout(() => syncNow(), 1000);
+}
+/* Remove a PDF and everything tied to it on this laptop (marks, drawings, ticks, dot scan). */
+async function removePdfLocal(id) {
   _syncRunning.delete(id);
   await dbDel("pdfs", id);
   _oidxMem.delete(id);
@@ -1891,8 +1901,13 @@ async function deletePdf(id) {
   try { await dbDel("meta", `oidx::${id}`); } catch(e) {}
   for (const m of await dbAll("marks")) if (m.pdfId === id) await dbDel("marks", m.id);
   try { for (const a of await dbAll("annots")) if (String(a.key || a.id || "").startsWith(id + "::")) await dbDel("annots", a.key || a.id); } catch(e) {}
-  toast(`Deleted ${rec.name}`);
-  renderLibrary();
+  try { await dbDel("meta", `tocDone::${id}`); } catch(e) {}
+}
+/* Which PDFs were added or deleted, and when: lets sync add or remove them on the other laptop. */
+async function pdfLogSet(name, size, deleted) {
+  const log = await metaGet("pdfLog", {});
+  log[String(name).replace(/(_edited)?\.pdf$/i, "").toLowerCase()] = { name, size, deleted: !!deleted, updatedAt: new Date().toISOString() };
+  await metaSet("pdfLog", log);
 }
 
 /* Swap a PDF's file for a newer copy, keeping its marks (they stay tied to this entry) */
@@ -5492,6 +5507,7 @@ const SYNC_COLLECTIONS = {
   tests: (l, r) => syncNewer(l, r),
   tocDone: (l, r) => [...new Set([...(l || []), ...(r || [])])].sort(),
   single: (l, r) => l,
+  pdfs: (l, r) => syncNewer(l, r),
 };
 function syncMergeAll(base, local, remote) {
   const out = { v: 1 };
@@ -5510,7 +5526,10 @@ const syncOn = () => localStorage.getItem("pyq-sync-on") === "1" && !!syncClient
 
 async function syncSnapshot() {
   const shelf = await dbAll("pdfs");
-  const snap = { v: 1, marks: {}, annots: {}, planner: {}, tests: {}, tocDone: {}, single: {} };
+  const snap = { v: 1, marks: {}, annots: {}, planner: {}, tests: {}, tocDone: {}, single: {}, pdfs: {} };
+  const log = await metaGet("pdfLog", {});
+  for (const [k, e] of Object.entries(log)) snap.pdfs[k] = e;
+  for (const p of shelf) { const k = syncBaseName(p.name); if (!snap.pdfs[k] || snap.pdfs[k].deleted) { if (!snap.pdfs[k]) snap.pdfs[k] = { name: p.name, size: p.size, deleted: false, updatedAt: new Date(p.addedAt || 0).toISOString() }; } }
   const where = { marks: {}, annots: {}, toc: {} };
   for (const m of await dbAll("marks")) {
     const k = syncBaseName(syncNameOf(m.pdfId)) + "::" + m.qid;
@@ -5638,6 +5657,61 @@ async function syncUpload(id, data) {
   return syncApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body: multi });
 }
 
+/* PDF files live beside pyq-sync.json in the same hidden Drive folder. */
+async function syncListPdfs() {
+  const q = encodeURIComponent("appProperties has { key='kind' and value='pdf' } and trashed=false");
+  const out = new Map(); let tok = "";
+  do {
+    const j = await (await syncApi(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&pageSize=200&fields=nextPageToken,files(id,name,size,appProperties)${tok ? "&pageToken=" + tok : ""}`)).json();
+    for (const f of j.files || []) out.set((f.appProperties && f.appProperties.base) || syncBaseName(f.name), f);
+    tok = j.nextPageToken || "";
+  } while (tok);
+  return out;
+}
+async function syncUploadPdf(key, rec) {
+  const tok = await syncGetToken(false);
+  const start = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "application/pdf", "X-Upload-Content-Length": String(rec.blob.size) },
+    body: JSON.stringify({ name: rec.name, parents: ["appDataFolder"], appProperties: { kind: "pdf", base: key, size: String(rec.size) } }),
+  });
+  if (start.status === 401) { SY.token = null; throw new Error("needtap"); }
+  const loc = start.headers.get("Location");
+  if (!start.ok || !loc) throw new Error(`Google Drive said ${start.status} when uploading ${rec.name}`);
+  const put = await fetch(loc, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: rec.blob });
+  if (!put.ok) throw new Error(`Google Drive said ${put.status} when uploading ${rec.name}`);
+}
+async function syncPdfFiles(pdfs, opts = {}) {
+  const res = { added: 0, removed: 0 };
+  const remote = await syncListPdfs();
+  const shelf = await dbAll("pdfs");
+  const local = new Map(shelf.map(p => [syncBaseName(p.name), p]));
+  for (const [k, e] of Object.entries(pdfs)) {
+    const loc = local.get(k), rf = remote.get(k);
+    if (e.deleted) {
+      if (loc) { await removePdfLocal(loc.id); res.removed++; toast(`Removed ${loc.name}: you deleted it on your other laptop`); }
+      if (rf) await syncApi(`https://www.googleapis.com/drive/v3/files/${rf.id}`, { method: "DELETE" }).catch(() => {});
+      continue;
+    }
+    if (loc && !rf && loc.blob) {
+      toast(`Saving ${loc.name} to Google Drive…`);
+      await syncUploadPdf(k, loc);
+    } else if (!loc && rf) {
+      toast(`Downloading ${rf.name} from Google Drive…`);
+      const blob = await (await syncApi(`https://www.googleapis.com/drive/v3/files/${rf.id}?alt=media`)).blob();
+      const buf = await blob.arrayBuffer();
+      let pageCount = null;
+      try { pageCount = (await pdfjsLib.getDocument({ data: buf.slice(0) }).promise).numPages; } catch (er) {}
+      const id = `${rf.name}::${blob.size}`;
+      await safePutPdf({ id, name: rf.name, size: blob.size, mime: "application/pdf", addedAt: Date.now(), pageCount, blob: new Blob([buf], { type: "application/pdf" }), handle: null });
+      await adoptOrphanMarks(id, rf.name);
+      res.added++; toast(`Added ${rf.name} from your other laptop`);
+    }
+  }
+  await metaSet("pdfLog", pdfs);
+  return res;
+}
+
 async function syncNow(opts = {}) {
   if (!syncOn() || SY.busy) return;
   SY.busy = true; SY.err = ""; syncUI();
@@ -5653,7 +5727,9 @@ async function syncNow(opts = {}) {
       await syncUpload(file && file.id, Object.assign({}, merged, { savedAt: nowISO(), by: navigator.userAgent.slice(0, 60) }));
     }
     await metaSet("syncBase", merged);
+    const pf = await syncPdfFiles(merged.pdfs || {}, opts);
     SY.lastAt = Date.now(); localStorage.setItem("pyq-sync-last", String(SY.lastAt));
+    if (pf.added || pf.removed) { await syncRefreshUI(); if (pf.added) setTimeout(() => syncNow(), 1500); }
     if (got) { await syncRefreshUI(); if (opts.interactive || opts.toast) toast(`Synced. ${got} ${got === 1 ? "change" : "changes"} from your other laptop.`); }
     else if (opts.interactive) toast("Synced. Everything is up to date.");
   } catch (e) {
