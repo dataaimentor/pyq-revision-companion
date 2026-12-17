@@ -2356,6 +2356,7 @@ async function renderSlot(slot) {
   slot.wrap.appendChild(overlays);
   slot.overlays = overlays;
 
+  let failed = false;
   try {
     const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null;
     slot.renderTask = page.render({
@@ -2364,7 +2365,16 @@ async function renderSlot(slot) {
       transform,
     });
     await slot.renderTask.promise;
-  } catch (e) { if (e.name !== "RenderingCancelledException") console.error(e); return; }
+  } catch (e) { if (e.name !== "RenderingCancelledException") console.error(e); failed = true; }
+  if (slot._stale && state.pageSlots[slot.pageNum - 1] === slot) {
+    // The zoom or width changed while this page was drawing: throw it away and draw it again.
+    slot._stale = false;
+    clearSlotLayers(slot);
+    setTimeout(() => queueRender(slot), 0);
+    return;
+  }
+  slot._stale = false;
+  if (failed) return;
   slot.rendered = true;
 
   // Load and paint annotations
@@ -3158,10 +3168,51 @@ function gotoPageTop(n) {
 }
 
 /* -------- Zoom / page input -------- */
+/* Keep the reader on the same spot through any relayout (zoom, Fit, a side
+   panel opening or closing, window resize, rotate). We remember which page is
+   at the middle of the viewer and how far into it, then scroll back there once
+   the pages have their new sizes. Scaling scrollTop by the zoom ratio is not
+   enough: the gaps between pages don't scale, so the error grows with every
+   page and lands a long PDF pages away from where you were. */
+function slotAtY(y) {
+  const slots = state.pageSlots;
+  let lo = 0, hi = slots.length - 1, best = 0;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (slots[m].shell.offsetTop <= y) { best = m; lo = m + 1; } else hi = m - 1;
+  }
+  return slots[best];
+}
+function captureViewAnchor() {
+  if (!state.pageSlots.length) return null;
+  const viewer = $("viewer");
+  const y = viewer.scrollTop + viewer.clientHeight / 2;
+  const s = slotAtY(y);
+  return { page: s.pageNum, frac: (y - s.shell.offsetTop) / Math.max(1, s.shell.offsetHeight) };
+}
+function restoreViewAnchor(a) {
+  if (!a) return;
+  const viewer = $("viewer");
+  const s = state.pageSlots[a.page - 1];
+  if (!s) return;
+  const y = s.shell.offsetTop + a.frac * s.shell.offsetHeight;
+  viewer.scrollTop = Math.max(0, Math.round(y - viewer.clientHeight / 2));
+  $("page-input").value = a.page;
+  updateSubjectHint(a.page);
+}
+function clearSlotLayers(s) {
+  [s.canvas, s.textlayer, s.linklayer, s.overlays, s.hilayer, s.annot].forEach(el => el && el.remove());
+  if (s.gutter) s.gutter.innerHTML = "";
+  s.canvas = s.textlayer = s.linklayer = s.overlays = s.hilayer = s.annot = s.annotCanvas = null;
+  s.rendered = false;
+  if (!s.wrap.querySelector(".skeleton")) {
+    const sk = document.createElement("div"); sk.className = "skeleton"; sk.textContent = `Page ${s.pageNum}`;
+    s.wrap.appendChild(sk);
+  }
+}
 async function reflowAllPages(newScale) {
   const viewer = $("viewer");
-  const oldScale = state.scale;
-  const anchorTop = viewer.scrollTop;
+  const anchor = captureViewAnchor();
   state.scale = newScale;
   $("zoom-label").textContent = Math.round(newScale * 100) + "%";
   // Adjust each slot's dimensions; remove rendered content so it re-renders at new scale
@@ -3170,16 +3221,14 @@ async function reflowAllPages(newScale) {
     s.wrap.style.width = w + "px";
     s.wrap.style.height = h + "px";
     if (s.gutter) s.gutter.style.height = h + "px";
-    if (s.rendered) {
-      [s.canvas, s.linklayer, s.overlays, s.hilayer, s.annot].forEach(el => el && el.remove());
-      if (s.gutter) s.gutter.innerHTML = "";
-      s.canvas = s.linklayer = s.overlays = s.hilayer = s.annot = s.annotCanvas = null;
-      s.rendered = false; s.scanned = false;
-      const sk = document.createElement("div"); sk.className = "skeleton"; sk.textContent = `Page ${s.pageNum}`;
-      s.wrap.appendChild(sk);
+    if (s.rendering) {
+      // A page still drawing at the old size: stop it, it is redrawn below.
+      s._stale = true;
+      try { s.renderTask && s.renderTask.cancel(); } catch (e) {}
     }
+    if (s.rendered) { clearSlotLayers(s); s.scanned = false; }
   }
-  viewer.scrollTop = anchorTop * (newScale / oldScale);
+  restoreViewAnchor(anchor);
   state.pageSlots.forEach(s => {
     const r = s.shell.getBoundingClientRect();
     const vr = viewer.getBoundingClientRect();
