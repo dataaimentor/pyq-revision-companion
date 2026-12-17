@@ -925,6 +925,7 @@
   .ai-meta button:hover { color: var(--text); }
   .ai-typing { display: inline-flex; gap: 4px; padding: 4px 0; }
   .ai-typing i { width: 6px; height: 6px; border-radius: 3px; background: var(--muted); animation: aiDot 1s infinite ease-in-out; }
+  .ai-note { margin-left: 8px; font-size: 12px; color: var(--muted); }
   .ai-typing i:nth-child(2) { animation-delay: .15s; } .ai-typing i:nth-child(3) { animation-delay: .3s; }
   @keyframes aiDot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
   .ai-compose { border-top: 1px solid var(--border2); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -955,7 +956,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261217062452">
+<meta name="app-build" content="20261217071259">
 </head>
 <body>
 
@@ -1470,6 +1471,10 @@
     <div class="row" style="gap:8px;margin-top:8px">
       <label for="ai-model" style="font-size:12.5px;color:var(--muted)">Model</label>
       <select id="ai-model"><option value="auto">Auto (picks a free Flash model)</option></select>
+    </div>
+    <div class="row" style="gap:8px;margin-top:8px">
+      <label for="ai-think" style="font-size:12.5px;color:var(--muted)">Thinking</label>
+      <select id="ai-think"><option value="fast">Fast: answer starts in a second or two</option><option value="careful">Careful: slower start, better on tricky numericals</option></select>
     </div>
     <p id="ai-key-status" style="margin:6px 0 12px;font-size:12px"></p>
     </div>
@@ -3278,7 +3283,7 @@ document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () =>
   $("tab-ai").style.display = (w === "ai") ? "flex" : "none";
   $("btn-ai").classList.toggle("on", w === "ai");
   document.querySelector("#side-pane .subject-select-wrap").style.display = (w === "tasks" || w === "ai") ? "none" : "";
-  if (w === "ai") { aiLibs(); aiApplyMode(); aiRefreshKeyState(); }
+  if (w === "ai") { aiLibs(); aiApplyMode(); aiRefreshKeyState().then(info => { if (info) aiWarm(); }); }
   if (w === "revise") renderDueList();
   if (w === "tasks") stkRender();
 }));
@@ -6233,6 +6238,7 @@ async function resumeAfterUpdate() {
 const AI_API = "https://generativelanguage.googleapis.com/v1beta";
 const AI_MODEL_PREF = "pyq-ai-model";        // "auto" or a model id (not secret)
 const AI_MODEL_OK = "pyq-ai-model-ok";       // last model that answered on Auto
+const AI_THINK = "pyq-ai-think";             // "fast" (default) or "careful"
 const AI_MODE_KEY = "pyq-ai-mode";           // "gemini" | "copilot"
 const AI_COPILOT_TARGET = "pyq-ai-copilot-target";
 const AI_FALLBACK_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
@@ -6301,6 +6307,7 @@ function aiErrText(status, body, model) {
   const reason = JSON.stringify(e.details || "");
   if (status === 400 && (/API_KEY_INVALID|API key not valid|API key expired/i.test(msg + reason)))
     return { kind: "key", text: "Gemini says this API key isn't valid. Open Settings and replace it with a key from Google AI Studio." };
+  if (status === 400 && /thinking/i.test(msg)) return { kind: "think", text: "Gemini didn't accept the thinking setting for " + model + "." };
   if (status === 401 || status === 403)
     return { kind: "key", text: "This key isn't allowed to use the Gemini API (" + status + "). Check the key in Google AI Studio, then replace it in Settings." + (msg ? " Google says: " + msg : "") };
   if (status === 404 || /not found|is not supported for generateContent/i.test(msg)) return { kind: "model", text: `The model ${model} isn't available for this key.` };
@@ -6351,11 +6358,23 @@ function aiContents() {
     return { role: "model", parts: [part] };
   });
 }
-async function aiStream(key, model, onText, signal) {
+// How long the model thinks before it starts writing. Thinking is most of the wait.
+// Fast keeps it short; Careful leaves the model's own default.
+function aiThinkCfg(model) {
+  if ((localStorage.getItem(AI_THINK) || "fast") === "careful") return null;
+  const n = String(model);
+  if (/^gemini-2\./.test(n)) return /pro/.test(n) ? { thinkingBudget: 128 } : { thinkingBudget: 0 };
+  // Gemini 3 and later (and the -latest aliases) take a level. Only some accept "minimal".
+  const minimalOk = /^gemini-3(\.6)?-flash(?!-lite)|^gemini-3\.[15]-flash-lite/.test(n);
+  return { thinkingLevel: minimalOk ? "minimal" : "low" };
+}
+async function aiStream(key, model, onText, signal, think) {
+  const req = { systemInstruction: { parts: [{ text: AI_SYS }] }, contents: aiContents() };
+  if (think) req.generationConfig = { thinkingConfig: think };
   const r = await fetch(`${AI_API}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
     method: "POST", signal,
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: AI_SYS }] }, contents: aiContents() })
+    body: JSON.stringify(req)
   });
   if (!r.ok) { let body = null; try { body = await r.json(); } catch (e) {} const er = aiErrText(r.status, body, model); const x = new Error(er.text); x.kind = er.kind; throw x; }
   const reader = r.body.getReader(), dec = new TextDecoder();
@@ -6428,14 +6447,14 @@ function aiMd(src) {
 
 /* ---- capture ---- */
 function aiCanvasOut(srcW, srcH) {
-  const MAX = 2000, k = Math.min(1, MAX / Math.max(srcW, srcH));
+  const MAX = 1600, k = Math.min(1, MAX / Math.max(srcW, srcH));
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(srcW * k)); c.height = Math.max(1, Math.round(srcH * k));
   const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
   return { c, ctx, k };
 }
 function aiFinishCapture(canvas, label) {
-  const url = canvas.toDataURL("image/jpeg", 0.88);
+  const url = canvas.toDataURL("image/jpeg", 0.85);
   return { mime: "image/jpeg", b64: url.split(",")[1], url, label, w: canvas.width, h: canvas.height };
 }
 /* Copy the rendered pages (with your pen marks) under a screen rectangle */
@@ -6474,7 +6493,7 @@ async function aiCapturePage() {
   const n = Math.min(state.pdfDoc.numPages, Math.max(1, parseInt($("page-input").value) || 1));
   const page = await state.pdfDoc.getPage(n);
   const base = page.getViewport({ scale: 1 });
-  const vp = page.getViewport({ scale: Math.min(2000 / base.width, 2000 / base.height, 3) });
+  const vp = page.getViewport({ scale: Math.min(1600 / base.width, 1600 / base.height, 3) });
   const { c, ctx } = aiCanvasOut(vp.width, vp.height);
   await page.render({ canvasContext: ctx, viewport: vp }).promise;
   const slot = state.pageSlots[n - 1];
@@ -6553,8 +6572,9 @@ function aiRenderMsgs() {
   box.innerHTML = AI.msgs.map((m, i) => {
     if (m.role === "user") return `<div class="ai-msg user">${m.images && m.images.length ? `<div class="ai-thumbs">${m.images.map((im, k) => aiThumbHtml(im, i + ":" + k, false)).join("")}</div>` : ""}${esc(m.text || "Solve this question step by step.")}</div>`;
     if (m.err) return `<div class="ai-msg model err" data-m="${i}">${esc(m.err)}<div class="ai-meta">${m.kind === "key" ? `<button data-act="settings">Open Settings</button>` : ""}<button data-act="retry">Try again</button></div></div>`;
-    const body = m.text ? aiMd(m.text) : `<span class="ai-typing"><i></i><i></i><i></i></span>`;
-    return `<div class="ai-msg model" data-m="${i}"><div class="ai-md">${body}</div>${m.done ? `<div class="ai-meta"><span>${esc(m.model || "")}${m.stopped ? " · stopped" : ""}</span><button data-act="copy">Copy</button></div>` : ""}</div>`;
+    const body = m.text ? aiMd(m.text) : `<span class="ai-typing"><i></i><i></i><i></i></span><span class="ai-note">${esc(m.note || "")}</span>`;
+    const secs = m.ttft ? ` · started in ${(m.ttft / 1000).toFixed(1)}s` : "";
+    return `<div class="ai-msg model" data-m="${i}"><div class="ai-md">${body}</div>${m.done ? `<div class="ai-meta"><span>${esc(m.model || "")}${secs}${m.stopped ? " · stopped" : ""}</span><button data-act="copy">Copy</button></div>` : ""}</div>`;
   }).join("");
   box.scrollTop = box.scrollHeight;
 }
@@ -6566,6 +6586,10 @@ function aiPaintLast(m) {
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   el.innerHTML = aiMd(m.text);
   if (near) box.scrollTop = box.scrollHeight;
+}
+function aiPaintNote(m) {
+  const el = $("ai-msgs").querySelector(`[data-m="${AI.msgs.indexOf(m)}"] .ai-note`);
+  if (el) el.textContent = m.note || ""; else aiRenderMsgs();
 }
 function aiSetBusy(b) {
   AI.busy = b; window.__pyqAiBusy = b;
@@ -6583,29 +6607,46 @@ async function aiRun() {
   try { models = await aiModelsFor(key); }
   catch (e) { Object.assign(m, { err: e.message, kind: e.kind, done: true }); aiSetBusy(false); aiRenderMsgs(); return; }
   const auto = (localStorage.getItem(AI_MODEL_PREF) || "auto") === "auto";
+  const sig = AI.ctrl.signal, t0 = performance.now();
+  const wait = (ms) => new Promise(res => { const h = setTimeout(res, ms); sig.addEventListener("abort", () => { clearTimeout(h); res(); }, { once: true }); });
   let last = null, t = 0;
-  for (const model of models) {
+  models: for (const model of models) {
     AI.curModel = model;
-    try {
-      const out = await aiStream(key, model, (txt) => {
-        m.text = txt;
-        const now = Date.now(); if (now - t > 120) { t = now; aiPaintLast(m); }
-      }, AI.ctrl.signal);
-      Object.assign(m, { text: out.text, sig: out.sig, model, done: true });
-      if (auto) localStorage.setItem(AI_MODEL_OK, model);
-      last = null; break;
-    } catch (e) {
-      if (e.name === "AbortError") { Object.assign(m, { done: true, stopped: true, model }); if (!m.text) AI.msgs.pop(); last = null; break; }
-      last = e;
-      if (e instanceof TypeError) { last = { message: "Couldn't reach Gemini. Check your internet connection and try again. (Inside the Claude preview, open the app from its GitHub Pages address instead.)", kind: "net" }; break; }
-      if (auto && e.kind === "model" && !m.text) { if (localStorage.getItem(AI_MODEL_OK) === model) localStorage.removeItem(AI_MODEL_OK); continue; }
-      break;
+    let think = aiThinkCfg(model), retried = false;
+    for (;;) {
+      try {
+        const out = await aiStream(key, model, (txt) => {
+          if (!m.ttft) m.ttft = performance.now() - t0;
+          m.text = txt; m.note = "";
+          const now = Date.now(); if (now - t > 120) { t = now; aiPaintLast(m); }
+        }, sig, think);
+        Object.assign(m, { text: out.text, sig: out.sig, model, done: true, note: "" });
+        if (auto) localStorage.setItem(AI_MODEL_OK, model);
+        last = null; break models;
+      } catch (e) {
+        if (e.name === "AbortError" || sig.aborted) { Object.assign(m, { done: true, stopped: true, model }); if (!m.text) AI.msgs.pop(); last = null; break models; }
+        last = e;
+        if (e instanceof TypeError) { last = { message: "Couldn't reach Gemini. Check your internet connection and try again. (Inside the Claude preview, open the app from its GitHub Pages address instead.)", kind: "net" }; break models; }
+        if (m.text) break models;   // part of an answer already arrived: keep it, show the error
+        if (e.kind === "think" && think) { think = null; continue; }            // model refused the thinking setting: ask again without it
+        if (e.kind === "busy" && !retried) {                                  // overloaded: one quick retry on the same model
+          retried = true; m.note = "Gemini is busy, trying again…"; aiPaintNote(m);
+          await wait(900); continue;
+        }
+        if (auto && (e.kind === "model" || e.kind === "busy" || e.kind === "rate")) {   // try the next model
+          if (e.kind === "model" && localStorage.getItem(AI_MODEL_OK) === model) localStorage.removeItem(AI_MODEL_OK);
+          m.note = (e.kind === "model" ? "Switching model…" : model + " is busy, trying another model…"); aiPaintNote(m);
+          continue models;
+        }
+        break models;
+      }
     }
   }
   if (last) {
     let text = last.message;
     if (last.kind === "model") text = auto ? "None of the Gemini models tried are available on this key's free tier right now. Pick a model in Settings, or try again later." : text + " Pick another model in Settings, or use Auto.";
-    Object.assign(m, { err: text, kind: last.kind, done: true, text: "" });
+    if (last.kind === "busy") text = auto ? "Every Gemini model I tried is busy right now. Try again in a minute." : "Gemini is busy right now. Try again in a moment, or set the model to Auto in Settings so I can switch to another one.";
+    Object.assign(m, { err: text, kind: last.kind, done: true, text: "", note: "" });
     if (last.kind === "key") AI.models = null;
   }
   aiSetBusy(false); aiRenderMsgs();
@@ -6652,6 +6693,16 @@ function aiOpenSettings() {
   try { refreshNotifStatus(); } catch (e) {} try { syncUI(); } catch (e) {}
   aiRefreshKeyState().then(aiFillModelSelect);
   setTimeout(() => { const el = document.querySelector(".ai-set"); if (el) el.scrollIntoView({ block: "center" }); if (!AI.hasKey) $("ai-key-input").focus(); }, 60);
+}
+// Open the connection to Google and load the model list while the user is still typing,
+// so the first question doesn't pay for that.
+let _aiWarm = null;
+function aiWarm() {
+  if (!document.querySelector('link[data-ai-pre]')) {
+    const l = document.createElement("link"); l.rel = "preconnect"; l.href = "https://generativelanguage.googleapis.com"; l.crossOrigin = "anonymous"; l.dataset.aiPre = "1"; document.head.appendChild(l);
+  }
+  if (AI.models || _aiWarm) return;
+  _aiWarm = (async () => { try { const k = await aiLoadKey(); if (k && !AI.models) AI.models = await aiFetchModels(k); } catch (e) {} finally { _aiWarm = null; } })();
 }
 function aiOpenTab() {
   setSideOpen(true);
@@ -6769,6 +6820,8 @@ async function aiCopilotGo() {
     await aiRemoveKey(); await aiRefreshKeyState(); await aiFillModelSelect(); status("Key removed from this laptop.");
   });
   $("ai-model").addEventListener("change", (e) => { localStorage.setItem(AI_MODEL_PREF, e.target.value); localStorage.removeItem(AI_MODEL_OK); });
+  $("ai-think").value = localStorage.getItem(AI_THINK) || "fast";
+  $("ai-think").addEventListener("change", (e) => localStorage.setItem(AI_THINK, e.target.value));
   $("btn-settings").addEventListener("click", () => { aiRefreshKeyState().then(aiFillModelSelect); });
 
   aiApplyMode();
