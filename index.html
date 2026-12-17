@@ -956,7 +956,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261217071259">
+<meta name="app-build" content="20261217074612">
 </head>
 <body>
 
@@ -6340,15 +6340,27 @@ function aiAutoOrder(list) {
     if (/flash/.test(n)) return /preview|exp/.test(n) ? 2 : 1;
     return 5;   // pro and others: usually no free tier, try last
   };
-  const out = [...new Set(pool)].sort((a, b) => rank(a) - rank(b) || aiVer(b) - aiVer(a) || a.localeCompare(b));
-  if (ok && out.includes(ok)) { out.splice(out.indexOf(ok), 1); out.unshift(ok); }
-  return out.slice(0, 6);
+  const sorted = [...new Set(pool)].sort((a, b) => rank(a) - rank(b) || aiVer(b) - aiVer(a) || a.localeCompare(b));
+  // Spread the first tries across different models, so one overloaded model family doesn't sink every try:
+  // the alias, the newest Flash, the newest Flash-Lite, then 2.5 Flash and 2.5 Flash-Lite, then the rest.
+  const pick = (f) => sorted.find(f);
+  const head = [
+    ok && sorted.includes(ok) ? ok : null,
+    pick(n => n === "gemini-flash-latest"),
+    pick(n => /flash/.test(n) && !/lite|latest|preview|exp/.test(n)),
+    pick(n => /flash-lite/.test(n) && !/latest|preview|exp/.test(n)),
+    pick(n => /^gemini-2\.5-flash$/.test(n)),
+    pick(n => /^gemini-2\.5-flash-lite$/.test(n)),
+    pick(n => n === "gemini-flash-lite-latest"),
+  ].filter(Boolean);
+  return [...new Set([...head, ...sorted])].slice(0, 7);
 }
 async function aiModelsFor(key) {
   const pref = localStorage.getItem(AI_MODEL_PREF) || "auto";
-  if (pref !== "auto") return [pref];
   if (!AI.models) { try { AI.models = await aiFetchModels(key); } catch (e) { if (e.kind === "key") throw e; AI.models = null; } }
-  return aiAutoOrder(AI.models);
+  const order = aiAutoOrder(AI.models);
+  if (pref === "auto") return order;
+  return [pref, ...order.filter(m => m !== pref)];   // the picked model first, the rest only if it's busy or stuck
 }
 function aiContents() {
   return AI.msgs.filter(m => !m.err && (m.text || (m.images && m.images.length))).map(m => {
@@ -6368,15 +6380,37 @@ function aiThinkCfg(model) {
   const minimalOk = /^gemini-3(\.6)?-flash(?!-lite)|^gemini-3\.[15]-flash-lite/.test(n);
   return { thinkingLevel: minimalOk ? "minimal" : "low" };
 }
+// Time limits per try. An overloaded model sometimes holds the request open instead of answering,
+// so a try that hasn't started writing by firstMs is dropped and the next model is tried.
+const AI_LIMITS = { fast: { firstMs: 15000, idleMs: 25000 }, careful: { firstMs: 45000, idleMs: 40000 } };
 async function aiStream(key, model, onText, signal, think) {
   const req = { systemInstruction: { parts: [{ text: AI_SYS }] }, contents: aiContents() };
   if (think) req.generationConfig = { thinkingConfig: think };
-  const r = await fetch(`${AI_API}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
-    method: "POST", signal,
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify(req)
-  });
-  if (!r.ok) { let body = null; try { body = await r.json(); } catch (e) {} const er = aiErrText(r.status, body, model); const x = new Error(er.text); x.kind = er.kind; throw x; }
+  const lim = AI_LIMITS[(localStorage.getItem(AI_THINK) || "fast") === "careful" ? "careful" : "fast"];
+  const ctl = new AbortController();
+  const onOuter = () => ctl.abort();
+  if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", onOuter, { once: true }); }
+  let timedOut = null, timer = null;
+  const arm = (ms, why) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = why; ctl.abort(); }, ms); };
+  arm(lim.firstMs, "first");
+  let text = "";
+  try {
+    const r = await fetch(`${AI_API}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+      method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify(req)
+    });
+    if (!r.ok) { let body = null; try { body = await r.json(); } catch (e) {} const er = aiErrText(r.status, body, model); const x = new Error(er.text); x.kind = er.kind; throw x; }
+    return await aiReadSse(r, (t) => { text = t; arm(lim.idleMs, "idle"); onText(t); });
+  } catch (e) {
+    if (timedOut && !(signal && signal.aborted)) {
+      if (timedOut === "idle" && text) return { text, sig: null, finish: "STALLED" };   // keep what arrived
+      const x = new Error(`${model} didn't start answering within ${Math.round(lim.firstMs / 1000)} seconds.`); x.kind = "busy"; x.slow = true; throw x;
+    }
+    throw e;
+  } finally { clearTimeout(timer); if (signal) signal.removeEventListener("abort", onOuter); }
+}
+async function aiReadSse(r, onText) {
   const reader = r.body.getReader(), dec = new TextDecoder();
   let buf = "", text = "", sig = null, finish = null, blocked = null;
   for (;;) {
@@ -6620,7 +6654,7 @@ async function aiRun() {
           m.text = txt; m.note = "";
           const now = Date.now(); if (now - t > 120) { t = now; aiPaintLast(m); }
         }, sig, think);
-        Object.assign(m, { text: out.text, sig: out.sig, model, done: true, note: "" });
+        Object.assign(m, { text: out.text + (out.finish === "STALLED" ? "\n\n_(Gemini stopped sending partway. Try again for the rest.)_" : ""), sig: out.sig, model, done: true, note: "" });
         if (auto) localStorage.setItem(AI_MODEL_OK, model);
         last = null; break models;
       } catch (e) {
@@ -6629,13 +6663,15 @@ async function aiRun() {
         if (e instanceof TypeError) { last = { message: "Couldn't reach Gemini. Check your internet connection and try again. (Inside the Claude preview, open the app from its GitHub Pages address instead.)", kind: "net" }; break models; }
         if (m.text) break models;   // part of an answer already arrived: keep it, show the error
         if (e.kind === "think" && think) { think = null; continue; }            // model refused the thinking setting: ask again without it
-        if (e.kind === "busy" && !retried) {                                  // overloaded: one quick retry on the same model
-          retried = true; m.note = "Gemini is busy, trying again…"; aiPaintNote(m);
+        const idx = models.indexOf(model), nextModel = models[idx + 1];
+        if (e.kind === "busy" && !retried && !e.slow && !nextModel) {          // only model left: one quick retry
+          retried = true; m.note = model + " is busy, trying again…"; aiPaintNote(m);
           await wait(900); continue;
         }
-        if (auto && (e.kind === "model" || e.kind === "busy" || e.kind === "rate")) {   // try the next model
-          if (e.kind === "model" && localStorage.getItem(AI_MODEL_OK) === model) localStorage.removeItem(AI_MODEL_OK);
-          m.note = (e.kind === "model" ? "Switching model…" : model + " is busy, trying another model…"); aiPaintNote(m);
+        if (nextModel && (e.kind === "model" || e.kind === "busy" || e.kind === "rate")) {   // try the next model
+          if (localStorage.getItem(AI_MODEL_OK) === model) localStorage.removeItem(AI_MODEL_OK);
+          const why = e.kind === "model" ? "isn't available" : e.kind === "rate" ? "is at its free limit" : e.slow ? "is slow right now" : "is busy";
+          m.note = `${model} ${why}, trying ${nextModel}…`; aiPaintNote(m);
           continue models;
         }
         break models;
@@ -6645,7 +6681,8 @@ async function aiRun() {
   if (last) {
     let text = last.message;
     if (last.kind === "model") text = auto ? "None of the Gemini models tried are available on this key's free tier right now. Pick a model in Settings, or try again later." : text + " Pick another model in Settings, or use Auto.";
-    if (last.kind === "busy") text = auto ? "Every Gemini model I tried is busy right now. Try again in a minute." : "Gemini is busy right now. Try again in a moment, or set the model to Auto in Settings so I can switch to another one.";
+    if (last.kind === "busy") text = models.length > 1 ? `All ${models.length} Gemini models I tried are busy or slow right now. Try again in a minute, or use the Copilot app for this one.` : "Gemini is busy right now. Try again in a minute.";
+    if (last.kind === "rate" && models.length > 1) text = "Every Gemini model I tried is at its free limit right now. " + text.replace(/^You've hit Gemini's free usage limit for now\. ?/, "");
     Object.assign(m, { err: text, kind: last.kind, done: true, text: "", note: "" });
     if (last.kind === "key") AI.models = null;
   }
