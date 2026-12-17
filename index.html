@@ -956,7 +956,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261217075608">
+<meta name="app-build" content="20261217080724">
 </head>
 <body>
 
@@ -6245,6 +6245,7 @@ const AI_FALLBACK_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2
 const AI_SYS = `You are a GATE CS exam tutor inside a previous-year-question (PYQ) revision app.
 The student usually shares an image of a GATE question from their PDF (it may include their own pen marks) and asks about it.
 - Read the question carefully from the image first. If the image is cut off or unclear, say exactly what is missing.
+- When there are two images, the first is usually the whole screen and the second a box the student drew around the question they mean. Answer the boxed question, and use the full screen only for context the box cut off (options, a figure, the question number).
 - Answer in short, clear steps: the key idea, the working, then the result. Keep it compact; no long preambles.
 - For MCQ/MSQ, check the options that matter and say why the wrong ones fail when that helps.
 - For NAT questions, show the calculation and the final number with the expected precision.
@@ -6536,17 +6537,22 @@ async function aiCapturePage() {
   if (slot && slot.annotCanvas) { try { ctx.drawImage(slot.annotCanvas, 0, 0, c.width, c.height); } catch (e) {} }
   return aiFinishCapture(c, `Page ${n}`);
 }
-function aiCaptureBox() {
+function aiCaptureBox(tip) {
   return new Promise((resolve) => {
     if (!state.pdfDoc) { toast("Open a PDF first."); return resolve(null); }
-    const vr = $("viewer").getBoundingClientRect();
+    if (document.querySelector(".ai-sel-mask")) return resolve(null);
+    let vr = $("viewer").getBoundingClientRect();
     const mask = document.createElement("div");
     mask.className = "ai-sel-mask";
-    Object.assign(mask.style, { left: vr.left + "px", top: vr.top + "px", width: vr.width + "px", height: vr.height + "px" });
-    mask.innerHTML = `<div class="ai-sel-tip">Drag a box around the question · scroll to move · Esc to cancel</div>`;
+    const place = () => Object.assign(mask.style, { left: vr.left + "px", top: vr.top + "px", width: vr.width + "px", height: vr.height + "px" });
+    place();
+    // The viewer can change size while the box is up (the side panel sliding open), so keep the mask on it.
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { vr = $("viewer").getBoundingClientRect(); place(); }) : null;
+    if (ro) ro.observe($("viewer"));
+    mask.innerHTML = `<div class="ai-sel-tip">${tip || "Drag a box around the question · scroll to move · Esc to cancel"}</div>`;
     const box = document.createElement("div"); box.className = "ai-sel-box"; box.style.display = "none"; mask.appendChild(box);
     let start = null;
-    const end = (v) => { mask.remove(); document.removeEventListener("keydown", onKey, true); resolve(v); };
+    const end = (v) => { if (ro) ro.disconnect(); mask.remove(); document.removeEventListener("keydown", onKey, true); resolve(v); };
     const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(null); } };
     mask.addEventListener("wheel", (e) => { e.preventDefault(); $("viewer").scrollBy({ top: e.deltaY, left: e.deltaX }); }, { passive: false });
     mask.addEventListener("pointerdown", (e) => {
@@ -6824,8 +6830,16 @@ async function aiCopilotGo() {
 /* ---- wiring ---- */
 (function aiWire() {
   $("btn-ai").addEventListener("click", async () => {
+    if (document.querySelector(".ai-sel-mask")) return;
+    // Take the whole-screen picture before the side panel opens, then let them box the question.
+    const fresh = !AI.pending.length && !AI.busy && !!state.pdfDoc;
+    const screen = fresh ? aiCaptureScreen() : null;
     aiOpenTab();
-    if (!AI.pending.length && !AI.busy) { const im = aiCaptureScreen(); if (im) aiAddPending(im); }
+    if (screen) aiAddPending(screen);
+    if (screen) {
+      const box = await aiCaptureBox("Drag a box around the question · scroll to move · Esc for just the screen");
+      if (box) { box.label = "Your box · " + box.label; aiAddPending(box); }
+    }
     if (aiMode() === "gemini") setTimeout(() => $("ai-input").focus(), 30);
   });
   $("ai-cap-screen").addEventListener("click", () => aiAddPending(aiCaptureScreen()));
