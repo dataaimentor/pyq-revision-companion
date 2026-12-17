@@ -955,7 +955,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261217062121">
+<meta name="app-build" content="20261217062452">
 </head>
 <body>
 
@@ -6709,7 +6709,7 @@ async function aiCopilotGo() {
       localStorage.removeItem(AI_MODEL_OK);
       await aiRefreshKeyState(); await aiFillModelSelect();
       status(checked ? "Key saved and encrypted. Ask AI is ready." : "Key saved and encrypted. I couldn't check it with Google just now; it'll be checked on your first question.");
-    } catch (e) { status(e.message, true); }
+    } catch (e) { status(e.kind === "key" ? "Google says this key isn't valid, so I didn't save it. Copy the whole key again from Google AI Studio and paste it here." : e.message, true); }
     finally { $("ai-key-save").disabled = false; }
   });
   $("ai-key-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("ai-key-save").click(); } e.stopPropagation(); });
