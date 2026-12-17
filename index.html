@@ -895,11 +895,101 @@
             display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .t-drop.over { border-color: var(--accent); background: rgba(99,102,241,0.06); }
   .t-hint { font-size: 11px; color: var(--faint); }
+  /* ===== Ask AI ===== */
+  .tb-btn.ai-btn { height: 30px; border-radius: 15px; padding: 0 12px; gap: 6px; font-weight: 600; font-size: 12.5px;
+    color: #e9e3ff; background: linear-gradient(135deg, rgba(109,111,245,0.22), rgba(154,92,246,0.22));
+    border: 1px solid rgba(154,92,246,0.45); }
+  .tb-btn.ai-btn:hover { color: #fff; background: linear-gradient(135deg, rgba(109,111,245,0.38), rgba(154,92,246,0.38)); }
+  .tb-btn.ai-btn.on { color: #fff; background: linear-gradient(135deg, #6d6ff5, #9a5cf6); border-color: transparent; }
+  .tb-btn.ai-btn .ic { width: 15px; height: 15px; }
+  #side-pane .tabs { overflow-x: auto; scrollbar-width: none; }
+  #side-pane .tabs::-webkit-scrollbar { display: none; }
+  #side-pane .tabs .tab { padding: 8px 9px; flex-shrink: 0; }
+  #side-pane .tab[data-tab="ai"] { display: inline-flex; align-items: center; gap: 5px; }
+  #side-pane .tab[data-tab="ai"] svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #tab-ai { flex: 1; min-height: 0; flex-direction: column; }
+  .ai-cap { padding: 10px 12px 8px; border-bottom: 1px solid var(--border2); display: flex; flex-direction: column; gap: 8px; }
+  .ai-cap-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .ai-cap-row .btn { gap: 5px; }
+  .ai-cap-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-weight: 600; }
+  .ai-thumbs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ai-thumbs:empty { display: none; }
+  .ai-thumb { position: relative; width: 74px; height: 56px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+    background: #fff; cursor: zoom-in; flex-shrink: 0; }
+  .ai-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+  .ai-thumb .x { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 9px; border: none; cursor: pointer;
+    background: rgba(8,9,14,0.8); color: #fff; font-size: 11px; line-height: 18px; padding: 0; }
+  .ai-mode { display: flex; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; }
+  .ai-mode button { flex: 1; border: none; background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1;
+    padding: 7px 8px; border-radius: 7px; cursor: pointer; }
+  .ai-mode button.on { background: var(--panel3); color: var(--text); box-shadow: 0 1px 0 rgba(255,255,255,0.05) inset; }
+  .ai-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ai-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .ai-empty { color: var(--muted); font-size: 12.5px; line-height: 1.55; padding: 4px 2px; }
+  .ai-empty b { color: var(--text); }
+  .ai-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+  .ai-card b { color: var(--text); }
+  .ai-card .btn { margin-top: 10px; }
+  .ai-card a { color: #a5b4fc; }
+  .ai-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ai-quick .chip { cursor: pointer; }
+  .ai-msg { font-size: 13px; line-height: 1.6; word-wrap: break-word; }
+  .ai-msg.user { align-self: flex-end; max-width: 92%; background: rgba(109,111,245,0.16); border: 1px solid rgba(109,111,245,0.3);
+    border-radius: 12px 12px 4px 12px; padding: 8px 10px; white-space: pre-wrap; }
+  .ai-msg.user .ai-thumbs { margin-bottom: 6px; }
+  .ai-msg.model { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px 12px 12px 4px; padding: 10px 12px; }
+  .ai-msg.model.err { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.08); color: #fecaca; }
+  .ai-msg.model p { margin: 0 0 8px; } .ai-msg.model p:last-child { margin-bottom: 0; }
+  .ai-msg.model ul, .ai-msg.model ol { margin: 4px 0 8px; padding-left: 20px; }
+  .ai-msg.model li { margin: 2px 0; }
+  .ai-msg.model h1, .ai-msg.model h2, .ai-msg.model h3, .ai-msg.model h4 { font-size: 13.5px; margin: 10px 0 6px; color: var(--text); }
+  .ai-msg.model strong { color: #fff; }
+  .ai-msg.model code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: rgba(255,255,255,0.07);
+    padding: 1px 5px; border-radius: 5px; }
+  .ai-msg.model pre { background: #0b0d13; border: 1px solid var(--border2); border-radius: 8px; padding: 8px 10px; overflow-x: auto; margin: 6px 0 8px; }
+  .ai-msg.model pre code { background: none; padding: 0; }
+  .ai-msg.model table { border-collapse: collapse; margin: 6px 0 8px; font-size: 12px; display: block; overflow-x: auto; }
+  .ai-msg.model th, .ai-msg.model td { border: 1px solid var(--border); padding: 4px 7px; text-align: left; }
+  .ai-msg.model blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--border); color: var(--muted); }
+  .ai-msg.model .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; margin: 6px 0; }
+  .ai-msg.model .katex { font-size: 1.05em; }
+  .ai-meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--faint); }
+  .ai-meta button { background: none; border: none; color: var(--muted); cursor: pointer; font: inherit; padding: 0; }
+  .ai-meta button:hover { color: var(--text); }
+  .ai-typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+  .ai-typing i { width: 6px; height: 6px; border-radius: 3px; background: var(--muted); animation: aiDot 1s infinite ease-in-out; }
+  .ai-note { margin-left: 8px; font-size: 12px; color: var(--muted); }
+  .ai-typing i:nth-child(2) { animation-delay: .15s; } .ai-typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes aiDot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  .ai-compose { border-top: 1px solid var(--border2); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .ai-compose textarea { width: 100%; resize: none; min-height: 40px; max-height: 160px; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; font-family: inherit; font-size: 13px; line-height: 1.45; outline: none; }
+  .ai-compose textarea:focus { border-color: rgba(109,111,245,0.6); }
+  .ai-compose-row { display: flex; align-items: center; gap: 8px; }
+  .ai-compose-row .hint { flex: 1; font-size: 11px; color: var(--faint); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ai-copilot { padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .ai-copilot .btn.primary { justify-content: center; padding: 10px 14px; font-size: 13px; }
+  .ai-copilot .row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .ai-copilot select { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font: inherit; }
+  .ai-sel-mask { position: fixed; z-index: 2000; cursor: crosshair; background: rgba(8,9,14,0.18); touch-action: none; }
+  .ai-sel-box { position: absolute; border: 2px solid #8b5cf6; background: rgba(139,92,246,0.12); box-shadow: 0 0 0 9999px rgba(8,9,14,0.35); pointer-events: none; }
+  .ai-sel-tip { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: #161a24; color: var(--text);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; pointer-events: none; white-space: nowrap; }
+  .ai-zoom { position: fixed; inset: 0; z-index: 3000; background: rgba(5,7,12,0.85); display: grid; place-items: center; cursor: zoom-out; padding: 24px; }
+  .ai-zoom img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 6px; box-shadow: var(--shadow-lg); }
+  .ai-set .row { flex-wrap: wrap; }
+  .ai-set input[type=password] { flex: 1; min-width: 200px; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 10px; font-family: inherit; font-size: 13px; outline: none; }
+  .ai-set select { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 7px 8px; font: inherit; font-size: 12.5px; }
+  .ai-keybox { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.35);
+    border-radius: 10px; padding: 8px 10px; font-size: 12.5px; color: #a7f3d0; margin-bottom: 8px; }
+  .ai-keybox code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #d1fae5; }
+  .ai-keybox .sp { flex: 1; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261217081444">
+<meta name="app-build" content="20261217081627">
 </head>
 <body>
 
@@ -1206,6 +1296,7 @@
     </div>
     <span class="spacer"></span>
     <div class="tb-group tb-right">
+      <button class="tb-btn ai-btn" id="btn-ai" title="Ask AI about the question on screen"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Ask AI</span></button>
       <div class="st-wrap">
         <button class="study-timer" id="study-timer" title="Set a timer"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span id="st-text">--:--</span></button>
         <div class="st-pop hidden" id="st-pop">
@@ -1281,6 +1372,7 @@
       <div class="tab active" data-tab="list">Questions</div>
       <div class="tab" data-tab="revise">Revision</div>
       <div class="tab" data-tab="tasks">Tasks<span class="pl-badge hidden" id="st-tasks-badge"></span></div>
+      <div class="tab" data-tab="ai"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Ask AI</div>
     </div>
     <div class="subject-select-wrap">
       <select id="subject-filter" title="Focus on one subject">
@@ -1323,6 +1415,43 @@
       <div id="stk-list"></div>
       <button class="btn small ghost" id="stk-open" style="margin-top:12px;width:100%">Open planner for dates, repeats and reminders</button>
     </div>
+    <div id="tab-ai" style="display:none">
+      <div class="ai-cap">
+        <div class="ai-cap-row">
+          <span class="ai-cap-label">Attach</span>
+          <button class="btn small" id="ai-cap-screen" title="Attach what's on screen in the PDF">On screen</button>
+          <button class="btn small" id="ai-cap-page" title="Attach the whole current page">Whole page</button>
+          <button class="btn small" id="ai-cap-box" title="Drag a box around a question">Draw a box</button>
+        </div>
+        <div class="ai-thumbs" id="ai-pending"></div>
+        <div class="ai-mode" id="ai-mode">
+          <button data-m="gemini" class="on">Gemini · answers here</button>
+          <button data-m="copilot">Copilot app</button>
+        </div>
+      </div>
+      <div class="ai-body" id="ai-gemini">
+        <div class="ai-msgs" id="ai-msgs"></div>
+        <div class="ai-compose">
+          <textarea id="ai-input" rows="2" placeholder="Ask about this question… e.g. solve step by step, explain option C"></textarea>
+          <div class="ai-compose-row">
+            <span class="hint" id="ai-hint">Enter to send · Shift+Enter for a new line · Ctrl+V pastes an image</span>
+            <button class="btn small ghost" id="ai-new" title="Start a new chat">New chat</button>
+            <button class="btn small primary" id="ai-send">Send</button>
+          </div>
+        </div>
+      </div>
+      <div class="ai-body ai-copilot" id="ai-copilot" style="display:none">
+        <div class="ai-card">Attach the question above, then press the button. I copy the image and open <b>Copilot</b>. In Copilot, press <b>Ctrl+V</b> to paste it and ask your question.</div>
+        <button class="btn primary" id="ai-copilot-go">Copy image and open Copilot</button>
+        <div class="row">Open in
+          <select id="ai-copilot-target">
+            <option value="app">Copilot app (Windows)</option>
+            <option value="web">Copilot website</option>
+          </select>
+        </div>
+        <div class="ai-empty" id="ai-copilot-status"></div>
+      </div>
+    </div>
   </aside>
 </div>
 
@@ -1362,6 +1491,25 @@
       <button class="btn ghost hidden" id="sync-signout">Sign out</button>
     </div>
     <p id="sync-status" style="margin:4px 0 12px;font-size:12px"></p>
+    <div class="ai-set">
+    <h3 style="font-size:14px;margin-top:14px">Ask AI (Gemini)</h3>
+    <p>Paste your free Gemini API key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#a5b4fc">Google AI Studio</a>. It's encrypted and kept only in this browser on this laptop. It's never shown again, synced to Drive or put in the JSON backup, and it only goes to Google when you ask a question.</p>
+    <div class="ai-keybox hidden" id="ai-keybox"><span>🔒 Key saved <code id="ai-key-mask"></code></span><span class="sp"></span>
+      <button class="btn small" id="ai-key-replace">Replace</button><button class="btn small danger" id="ai-key-remove">Remove</button></div>
+    <div class="row" id="ai-key-entry" style="gap:8px">
+      <input type="password" id="ai-key-input" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Paste Gemini API key">
+      <button class="btn primary" id="ai-key-save">Save key</button>
+    </div>
+    <div class="row" style="gap:8px;margin-top:8px">
+      <label for="ai-model" style="font-size:12.5px;color:var(--muted)">Model</label>
+      <select id="ai-model"><option value="auto">Auto (picks a free Flash model)</option></select>
+    </div>
+    <div class="row" style="gap:8px;margin-top:8px">
+      <label for="ai-think" style="font-size:12.5px;color:var(--muted)">Thinking</label>
+      <select id="ai-think"><option value="fast">Fast: answer starts in a second or two</option><option value="careful">Careful: slower start, better on tricky numericals</option></select>
+    </div>
+    <p id="ai-key-status" style="margin:6px 0 12px;font-size:12px"></p>
+    </div>
     <h3 style="font-size:14px;margin-top:14px">Backup &amp; restore</h3>
     <p>Marks, notes and schedules live only in this browser. Export JSON to back up or move to another device.</p>
     <div class="row">
@@ -2245,6 +2393,7 @@ async function renderSlot(slot) {
   slot.wrap.appendChild(overlays);
   slot.overlays = overlays;
 
+  let failed = false;
   try {
     const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null;
     slot.renderTask = page.render({
@@ -2253,7 +2402,16 @@ async function renderSlot(slot) {
       transform,
     });
     await slot.renderTask.promise;
-  } catch (e) { if (e.name !== "RenderingCancelledException") console.error(e); return; }
+  } catch (e) { if (e.name !== "RenderingCancelledException") console.error(e); failed = true; }
+  if (slot._stale && state.pageSlots[slot.pageNum - 1] === slot) {
+    // The zoom or width changed while this page was drawing: throw it away and draw it again.
+    slot._stale = false;
+    clearSlotLayers(slot);
+    setTimeout(() => queueRender(slot), 0);
+    return;
+  }
+  slot._stale = false;
+  if (failed) return;
   slot.rendered = true;
 
   // Load and paint annotations
@@ -3047,10 +3205,51 @@ function gotoPageTop(n) {
 }
 
 /* -------- Zoom / page input -------- */
+/* Keep the reader on the same spot through any relayout (zoom, Fit, a side
+   panel opening or closing, window resize, rotate). We remember which page is
+   at the middle of the viewer and how far into it, then scroll back there once
+   the pages have their new sizes. Scaling scrollTop by the zoom ratio is not
+   enough: the gaps between pages don't scale, so the error grows with every
+   page and lands a long PDF pages away from where you were. */
+function slotAtY(y) {
+  const slots = state.pageSlots;
+  let lo = 0, hi = slots.length - 1, best = 0;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (slots[m].shell.offsetTop <= y) { best = m; lo = m + 1; } else hi = m - 1;
+  }
+  return slots[best];
+}
+function captureViewAnchor() {
+  if (!state.pageSlots.length) return null;
+  const viewer = $("viewer");
+  const y = viewer.scrollTop + viewer.clientHeight / 2;
+  const s = slotAtY(y);
+  return { page: s.pageNum, frac: (y - s.shell.offsetTop) / Math.max(1, s.shell.offsetHeight) };
+}
+function restoreViewAnchor(a) {
+  if (!a) return;
+  const viewer = $("viewer");
+  const s = state.pageSlots[a.page - 1];
+  if (!s) return;
+  const y = s.shell.offsetTop + a.frac * s.shell.offsetHeight;
+  viewer.scrollTop = Math.max(0, Math.round(y - viewer.clientHeight / 2));
+  $("page-input").value = a.page;
+  updateSubjectHint(a.page);
+}
+function clearSlotLayers(s) {
+  [s.canvas, s.textlayer, s.linklayer, s.overlays, s.hilayer, s.annot].forEach(el => el && el.remove());
+  if (s.gutter) s.gutter.innerHTML = "";
+  s.canvas = s.textlayer = s.linklayer = s.overlays = s.hilayer = s.annot = s.annotCanvas = null;
+  s.rendered = false;
+  if (!s.wrap.querySelector(".skeleton")) {
+    const sk = document.createElement("div"); sk.className = "skeleton"; sk.textContent = `Page ${s.pageNum}`;
+    s.wrap.appendChild(sk);
+  }
+}
 async function reflowAllPages(newScale) {
   const viewer = $("viewer");
-  const oldScale = state.scale;
-  const anchorTop = viewer.scrollTop;
+  const anchor = captureViewAnchor();
   state.scale = newScale;
   $("zoom-label").textContent = Math.round(newScale * 100) + "%";
   // Adjust each slot's dimensions; remove rendered content so it re-renders at new scale
@@ -3059,16 +3258,14 @@ async function reflowAllPages(newScale) {
     s.wrap.style.width = w + "px";
     s.wrap.style.height = h + "px";
     if (s.gutter) s.gutter.style.height = h + "px";
-    if (s.rendered) {
-      [s.canvas, s.linklayer, s.overlays, s.hilayer, s.annot].forEach(el => el && el.remove());
-      if (s.gutter) s.gutter.innerHTML = "";
-      s.canvas = s.linklayer = s.overlays = s.hilayer = s.annot = s.annotCanvas = null;
-      s.rendered = false; s.scanned = false;
-      const sk = document.createElement("div"); sk.className = "skeleton"; sk.textContent = `Page ${s.pageNum}`;
-      s.wrap.appendChild(sk);
+    if (s.rendering) {
+      // A page still drawing at the old size: stop it, it is redrawn below.
+      s._stale = true;
+      try { s.renderTask && s.renderTask.cancel(); } catch (e) {}
     }
+    if (s.rendered) { clearSlotLayers(s); s.scanned = false; }
   }
-  viewer.scrollTop = anchorTop * (newScale / oldScale);
+  restoreViewAnchor(anchor);
   state.pageSlots.forEach(s => {
     const r = s.shell.getBoundingClientRect();
     const vr = viewer.getBoundingClientRect();
@@ -3115,7 +3312,10 @@ document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () =>
   $("tab-list").style.display = (w === "list") ? "flex" : "none";
   $("tab-revise").style.display = (w === "revise") ? "block" : "none";
   $("tab-tasks").style.display = (w === "tasks") ? "block" : "none";
-  document.querySelector("#side-pane .subject-select-wrap").style.display = (w === "tasks") ? "none" : "";
+  $("tab-ai").style.display = (w === "ai") ? "flex" : "none";
+  $("btn-ai").classList.toggle("on", w === "ai");
+  document.querySelector("#side-pane .subject-select-wrap").style.display = (w === "tasks" || w === "ai") ? "none" : "";
+  if (w === "ai") { aiLibs(); aiApplyMode(); aiRefreshKeyState().then(info => { if (info) aiWarm(); }); }
   if (w === "revise") renderDueList();
   if (w === "tasks") stkRender();
 }));
@@ -6430,7 +6630,7 @@ function appUpdateInit() {
       if (m && m[1] !== mine) newer = true;
     } catch (e) {}
   };
-  const quiet = () => !SY.busy && !SY.pending && !_autoSaving && !_autoSaveT && !document.querySelector(".ask-wrap") && !$("modal-mask").classList.contains("open") &&
+  const quiet = () => !SY.busy && !SY.pending && !_autoSaving && !_autoSaveT && !window.__pyqAiBusy && !document.querySelector(".ask-wrap") && !$("modal-mask").classList.contains("open") &&
     !["INPUT", "TEXTAREA"].includes(document.activeElement && document.activeElement.tagName);
   const maybeReload = () => {
     if (!newer || !quiet()) return;
@@ -6467,6 +6667,698 @@ async function resumeAfterUpdate() {
     toast("Updated to the latest version");
   } catch (e) {}
 }
+
+/* ================= Ask AI (Gemini chat + Copilot hand-off) ================= */
+/* The Gemini API key is encrypted with AES-GCM. The encryption key is a non-extractable
+   WebCrypto key kept in its own IndexedDB database ("pyq-ai-vault"), separate from the app's
+   data, so Drive sync and the JSON backup never see either one. */
+const AI_API = "https://generativelanguage.googleapis.com/v1beta";
+const AI_MODEL_PREF = "pyq-ai-model";        // "auto" or a model id (not secret)
+const AI_MODEL_OK = "pyq-ai-model-ok";       // last model that answered on Auto
+const AI_THINK = "pyq-ai-think";             // "fast" (default) or "careful"
+const AI_MODE_KEY = "pyq-ai-mode";           // "gemini" | "copilot"
+const AI_COPILOT_TARGET = "pyq-ai-copilot-target";
+const AI_FALLBACK_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+const AI_SYS = `You are a GATE CS exam tutor inside a previous-year-question (PYQ) revision app.
+The student usually shares an image of a GATE question from their PDF (it may include their own pen marks) and asks about it.
+- Read the question carefully from the image first. If the image is cut off or unclear, say exactly what is missing.
+- When there are two images, the first is usually the whole screen and the second a box the student drew around the question they mean. Answer the boxed question, and use the full screen only for context the box cut off (options, a figure, the question number).
+- Answer in short, clear steps: the key idea, the working, then the result. Keep it compact; no long preambles.
+- For MCQ/MSQ, check the options that matter and say why the wrong ones fail when that helps.
+- For NAT questions, show the calculation and the final number with the expected precision.
+- End a solved question with the final answer on its own line in bold, like **Answer: B**.
+- If the student asks for a hint only, give a hint and do not reveal the answer.
+- Work the problem out fully before you state the answer, and keep the written working consistent with it.
+- You do not have the official answer key. Never switch to a "standard", "known" or "official" answer you think you remember: go by your own working. If your result matches no option, or the question is ambiguous, say so plainly and show where it could differ.
+- Don't think out loud in the answer (no "Wait, let's re-read"); if you notice a mistake, fix the working and give the corrected steps.
+- Use Markdown. Write math in LaTeX: $...$ inline and $$...$$ for display.`;
+
+const AI = { pending: [], msgs: [], busy: false, ctrl: null, models: null, lastErrRetry: null };
+window.__pyqAiBusy = false;
+
+/* ---- vault ---- */
+function aivOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("pyq-ai-vault", 1);
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains("kv")) r.result.createObjectStore("kv"); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function aivDo(mode, fn) {
+  const d = await aivOpen();
+  try {
+    return await new Promise((res, rej) => {
+      const tx = d.transaction("kv", mode), st = tx.objectStore("kv");
+      const req = fn(st);
+      tx.oncomplete = () => res(req && req.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  } finally { d.close(); }
+}
+const aivGet = (k) => aivDo("readonly", st => st.get(k));
+const aivPut = (k, v) => aivDo("readwrite", st => st.put(v, k));
+const aivDel = (k) => aivDo("readwrite", st => st.delete(k));
+async function aivMasterKey(create) {
+  let k = await aivGet("mk");
+  if (!k && create) {
+    k = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    await aivPut("mk", k);
+  }
+  return k || null;
+}
+async function aiSaveKey(plain) {
+  const mk = await aivMasterKey(true);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, mk, new TextEncoder().encode(plain));
+  await aivPut("apikey", { iv, ct: new Uint8Array(ct), tail: plain.slice(-4), savedAt: Date.now() });
+}
+async function aiKeyInfo() { try { const r = await aivGet("apikey"); return r ? { tail: r.tail, savedAt: r.savedAt } : null; } catch (e) { return null; } }
+async function aiLoadKey() {
+  const r = await aivGet("apikey"); if (!r) return null;
+  const mk = await aivMasterKey(false); if (!mk) return null;
+  try { return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: r.iv }, mk, r.ct)); }
+  catch (e) { return null; }
+}
+async function aiRemoveKey() { await aivDel("apikey"); await aivDel("mk"); AI.models = null; localStorage.removeItem(AI_MODEL_OK); }
+
+/* ---- Gemini API ---- */
+function aiErrText(status, body, model) {
+  const e = (body && body.error) || {};
+  const msg = String(e.message || "");
+  const reason = JSON.stringify(e.details || "");
+  if (status === 400 && (/API_KEY_INVALID|API key not valid|API key expired/i.test(msg + reason)))
+    return { kind: "key", text: "Gemini says this API key isn't valid. Open Settings and replace it with a key from Google AI Studio." };
+  if (status === 400 && /thinking/i.test(msg)) return { kind: "think", text: "Gemini didn't accept the thinking setting for " + model + "." };
+  if (status === 401 || status === 403)
+    return { kind: "key", text: "This key isn't allowed to use the Gemini API (" + status + "). Check the key in Google AI Studio, then replace it in Settings." + (msg ? " Google says: " + msg : "") };
+  if (status === 404 || /not found|is not supported for generateContent/i.test(msg)) return { kind: "model", text: `The model ${model} isn't available for this key.` };
+  if (status === 429) {
+    if (/limit:\s*0\b/.test(msg)) return { kind: "model", text: `${model} has no free quota on this key.` };
+    const m = reason.match(/"retryDelay":"(\d+)/) || msg.match(/retry in ([\d.]+)s/i);
+    const wait = m ? Math.ceil(parseFloat(m[1])) : null;
+    return { kind: "rate", text: "You've hit Gemini's free usage limit for now." + (wait ? ` Try again in about ${wait} seconds.` : " Wait a minute and try again.") + (/per day|PerDay/i.test(msg + reason) ? " The daily free limit resets at midnight Pacific time." : "") };
+  }
+  if (status >= 500) return { kind: "busy", text: "Gemini is busy right now. Try again in a moment." };
+  return { kind: "other", text: "Gemini returned an error (" + status + ")" + (msg ? ": " + msg : ".") };
+}
+async function aiFetchModels(key) {
+  const r = await fetch(AI_API + "/models?pageSize=1000", { headers: { "x-goog-api-key": key } });
+  let body = null; try { body = await r.json(); } catch (e) {}
+  if (!r.ok) { const er = aiErrText(r.status, body, ""); const x = new Error(er.text); x.kind = er.kind; throw x; }
+  const skip = /image|tts|audio|live|embed|aqa|imagen|veo|robotics|computer|transcribe|banana|learnlm|gemma/i;
+  return (body.models || [])
+    .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+    .map(m => String(m.name || "").replace(/^models\//, ""))
+    .filter(n => /^gemini/.test(n) && !skip.test(n));
+}
+function aiVer(n) { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; }
+function aiAutoOrder(list) {
+  const ok = localStorage.getItem(AI_MODEL_OK);
+  const pool = list && list.length ? list : AI_FALLBACK_MODELS;
+  const rank = (n) => {
+    if (n === "gemini-flash-latest") return 0;
+    if (/flash-lite/.test(n)) return /latest/.test(n) ? 3 : 4;
+    if (/flash/.test(n)) return /preview|exp/.test(n) ? 2 : 1;
+    return 5;   // pro and others: usually no free tier, try last
+  };
+  const sorted = [...new Set(pool)].sort((a, b) => rank(a) - rank(b) || aiVer(b) - aiVer(a) || a.localeCompare(b));
+  // Spread the first tries across different models, so one overloaded model family doesn't sink every try:
+  // the alias, the newest Flash, the newest Flash-Lite, then 2.5 Flash and 2.5 Flash-Lite, then the rest.
+  const pick = (f) => sorted.find(f);
+  const head = [
+    ok && sorted.includes(ok) ? ok : null,
+    pick(n => n === "gemini-flash-latest"),
+    pick(n => /flash/.test(n) && !/lite|latest|preview|exp/.test(n)),
+    pick(n => /flash-lite/.test(n) && !/latest|preview|exp/.test(n)),
+    pick(n => /^gemini-2\.5-flash$/.test(n)),
+    pick(n => /^gemini-2\.5-flash-lite$/.test(n)),
+    pick(n => n === "gemini-flash-lite-latest"),
+  ].filter(Boolean);
+  return [...new Set([...head, ...sorted])].slice(0, 7);
+}
+async function aiModelsFor(key) {
+  const pref = localStorage.getItem(AI_MODEL_PREF) || "auto";
+  if (!AI.models) { try { AI.models = await aiFetchModels(key); } catch (e) { if (e.kind === "key") throw e; AI.models = null; } }
+  const order = aiAutoOrder(AI.models);
+  if (pref === "auto") return order;
+  return [pref, ...order.filter(m => m !== pref)];   // the picked model first, the rest only if it's busy or stuck
+}
+function aiContents(model) {
+  return AI.msgs.filter(m => !m.err && (m.text || (m.images && m.images.length))).map(m => {
+    if (m.role === "user") return { role: "user", parts: [...(m.images || []).map(im => ({ inlineData: { mimeType: im.mime, data: im.b64 } })), { text: m.text || "Solve this question step by step." }] };
+    const part = { text: m.text || "" };
+    if (m.sig && m.model === model) part.thoughtSignature = m.sig;
+    return { role: "model", parts: [part] };
+  });
+}
+// How long the model thinks before it starts writing. Thinking is most of the wait.
+// Fast keeps it short; Careful leaves the model's own default.
+function aiThinkCfg(model) {
+  if ((localStorage.getItem(AI_THINK) || "fast") === "careful") return null;
+  const n = String(model);
+  if (/^gemini-2\./.test(n)) return /pro/.test(n) ? { thinkingBudget: 128 } : { thinkingBudget: 0 };
+  // Gemini 3 and later (and the -latest aliases) take a level. "low" is quick and still
+  // reasons; "minimal" gave confused answers on numericals.
+  return { thinkingLevel: "low" };
+}
+// Time limits per try. An overloaded model sometimes holds the request open instead of answering,
+// so a try that hasn't started writing by firstMs is dropped and the next model is tried.
+const AI_LIMITS = { fast: { hedgeMs: 4000, firstMs: 20000, idleMs: 25000 }, careful: { hedgeMs: 15000, firstMs: 60000, idleMs: 40000 } };
+async function aiStream(key, model, onText, signal, think) {
+  const req = { systemInstruction: { parts: [{ text: AI_SYS }] }, contents: aiContents(model) };
+  if (think) req.generationConfig = { thinkingConfig: think };
+  const lim = AI_LIMITS[(localStorage.getItem(AI_THINK) || "fast") === "careful" ? "careful" : "fast"];
+  const ctl = new AbortController();
+  const onOuter = () => ctl.abort();
+  if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", onOuter, { once: true }); }
+  let timedOut = null, timer = null;
+  const arm = (ms, why) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = why; ctl.abort(); }, ms); };
+  arm(lim.firstMs, "first");
+  let text = "";
+  try {
+    const r = await fetch(`${AI_API}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+      method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify(req)
+    });
+    if (!r.ok) { let body = null; try { body = await r.json(); } catch (e) {} const er = aiErrText(r.status, body, model); const x = new Error(er.text); x.kind = er.kind; throw x; }
+    return await aiReadSse(r, (t) => { text = t; arm(lim.idleMs, "idle"); onText(t); });
+  } catch (e) {
+    if (timedOut && !(signal && signal.aborted)) {
+      if (timedOut === "idle" && text) return { text, sig: null, finish: "STALLED" };   // keep what arrived
+      const x = new Error(`${model} didn't start answering within ${Math.round(lim.firstMs / 1000)} seconds.`); x.kind = "busy"; x.slow = true; throw x;
+    }
+    throw e;
+  } finally { clearTimeout(timer); if (signal) signal.removeEventListener("abort", onOuter); }
+}
+async function aiReadSse(r, onText) {
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = "", text = "", sig = null, finish = null, blocked = null;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith("data:")) continue;
+      let j; try { j = JSON.parse(line.slice(5)); } catch (e) { continue; }
+      if (j.promptFeedback && j.promptFeedback.blockReason) blocked = j.promptFeedback.blockReason;
+      const c = (j.candidates || [])[0];
+      if (!c) continue;
+      if (c.finishReason) finish = c.finishReason;
+      for (const p of ((c.content || {}).parts || [])) {
+        if (p.thoughtSignature) sig = p.thoughtSignature;
+        if (p.text && !p.thought) { text += p.text; onText(text); }
+      }
+    }
+  }
+  if (!text && blocked) { const x = new Error("Gemini declined to answer this one (" + blocked + "). Try rewording the question."); x.kind = "other"; throw x; }
+  if (!text && finish && finish !== "STOP") { const x = new Error("Gemini stopped without an answer (" + finish + "). Try again or reword the question."); x.kind = "other"; throw x; }
+  return { text, sig, finish };
+}
+
+/* ---- markdown + math (loaded on first use from jsDelivr) ---- */
+let _aiLibs = null;
+function aiLoadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+function aiLibs() {
+  if (_aiLibs) return _aiLibs;
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"; document.head.appendChild(css);
+  _aiLibs = Promise.allSettled([
+    aiLoadScript("https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"),
+    aiLoadScript("https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"),
+    aiLoadScript("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"),
+  ]).then(() => { if (aiRenderAll) aiRenderAll(); });
+  return _aiLibs;
+}
+function aiMd(src) {
+  const plain = () => esc(src).replace(/\n/g, "<br>");
+  if (!window.marked || !window.DOMPurify) return plain();
+  try {
+    const keep = [];
+    const hold = (html) => `@@AIK${keep.push(html) - 1}@@`;
+    let s = String(src);
+    // keep code out of the math pass
+    const code = [];
+    s = s.replace(/```[\s\S]*?(```|$)|`[^`\n]+`/g, m => `@@AIC${code.push(m) - 1}@@`);
+    const tex = (t, display) => {
+      if (!window.katex) return hold(esc(display ? `$$${t}$$` : `$${t}$`));
+      try { return hold(window.katex.renderToString(t, { displayMode: display, throwOnError: false, output: "html" })); }
+      catch (e) { return hold(esc(t)); }
+    };
+    s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => "\n\n" + tex(t, true) + "\n\n")
+         .replace(/\\\[([\s\S]+?)\\\]/g, (_, t) => "\n\n" + tex(t, true) + "\n\n")
+         .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => tex(t, false))
+         .replace(/(^|[^\\$\w])\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g, (_, pre, t) => pre + tex(t, false));
+    s = s.replace(/@@AIC(\d+)@@/g, (_, n) => code[+n]);
+    let html = window.marked.parse(s, { gfm: true, breaks: false });
+    html = window.DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+    html = html.replace(/@@AIK(\d+)@@/g, (_, n) => keep[+n]);
+    return html;
+  } catch (e) { return plain(); }
+}
+
+/* ---- capture ---- */
+function aiCanvasOut(srcW, srcH) {
+  const MAX = 1600, k = Math.min(1, MAX / Math.max(srcW, srcH));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(srcW * k)); c.height = Math.max(1, Math.round(srcH * k));
+  const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+  return { c, ctx, k };
+}
+function aiFinishCapture(canvas, label) {
+  const url = canvas.toDataURL("image/jpeg", 0.85);
+  return { mime: "image/jpeg", b64: url.split(",")[1], url, label, w: canvas.width, h: canvas.height };
+}
+/* Copy the rendered pages (with your pen marks) under a screen rectangle */
+function aiCaptureRect(rect) {
+  const parts = [];
+  for (const s of state.pageSlots) {
+    const r = s.wrap.getBoundingClientRect();
+    const x0 = Math.max(r.left, rect.left), y0 = Math.max(r.top, rect.top);
+    const x1 = Math.min(r.right, rect.right), y1 = Math.min(r.bottom, rect.bottom);
+    if (x1 - x0 < 2 || y1 - y0 < 2) continue;
+    parts.push({ s, r, x0, y0, x1, y1 });
+  }
+  if (!parts.length) return null;
+  const bx0 = Math.min(...parts.map(p => p.x0)), by0 = Math.min(...parts.map(p => p.y0));
+  const bx1 = Math.max(...parts.map(p => p.x1)), by1 = Math.max(...parts.map(p => p.y1));
+  const ratio = Math.max(1, ...parts.map(p => p.s.canvas ? p.s.canvas.width / p.r.width : 1));
+  const { c, ctx, k } = aiCanvasOut((bx1 - bx0) * ratio, (by1 - by0) * ratio);
+  const f = ratio * k;
+  for (const p of parts) {
+    const dx = (p.x0 - bx0) * f, dy = (p.y0 - by0) * f, dw = (p.x1 - p.x0) * f, dh = (p.y1 - p.y0) * f;
+    for (const cv of [p.s.canvas, p.s.annotCanvas]) {
+      if (!cv) continue;
+      const sx = cv.width / p.r.width, sy = cv.height / p.r.height;
+      try { ctx.drawImage(cv, (p.x0 - p.r.left) * sx, (p.y0 - p.r.top) * sy, (p.x1 - p.x0) * sx, (p.y1 - p.y0) * sy, dx, dy, dw, dh); } catch (e) {}
+    }
+  }
+  const pages = [...new Set(parts.map(p => p.s.pageNum))];
+  return aiFinishCapture(c, pages.length > 1 ? `Pages ${pages[0]}–${pages[pages.length - 1]}` : `Page ${pages[0]}`);
+}
+function aiCaptureScreen() {
+  if (!state.pdfDoc) { toast("Open a PDF first."); return null; }
+  return aiCaptureRect($("viewer").getBoundingClientRect());
+}
+async function aiCapturePage() {
+  if (!state.pdfDoc) { toast("Open a PDF first."); return null; }
+  const n = Math.min(state.pdfDoc.numPages, Math.max(1, parseInt($("page-input").value) || 1));
+  const page = await state.pdfDoc.getPage(n);
+  const base = page.getViewport({ scale: 1 });
+  const vp = page.getViewport({ scale: Math.min(1600 / base.width, 1600 / base.height, 3) });
+  const { c, ctx } = aiCanvasOut(vp.width, vp.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  const slot = state.pageSlots[n - 1];
+  if (slot && slot.annotCanvas) { try { ctx.drawImage(slot.annotCanvas, 0, 0, c.width, c.height); } catch (e) {} }
+  return aiFinishCapture(c, `Page ${n}`);
+}
+function aiCaptureBox(tip) {
+  return new Promise((resolve) => {
+    if (!state.pdfDoc) { toast("Open a PDF first."); return resolve(null); }
+    if (document.querySelector(".ai-sel-mask")) return resolve(null);
+    let vr = $("viewer").getBoundingClientRect();
+    const mask = document.createElement("div");
+    mask.className = "ai-sel-mask";
+    const place = () => Object.assign(mask.style, { left: vr.left + "px", top: vr.top + "px", width: vr.width + "px", height: vr.height + "px" });
+    place();
+    // The viewer can change size while the box is up (the side panel sliding open), so keep the mask on it.
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { vr = $("viewer").getBoundingClientRect(); place(); }) : null;
+    if (ro) ro.observe($("viewer"));
+    mask.innerHTML = `<div class="ai-sel-tip">${tip || "Drag a box around the question · scroll to move · Esc to cancel"}</div>`;
+    const box = document.createElement("div"); box.className = "ai-sel-box"; box.style.display = "none"; mask.appendChild(box);
+    let start = null;
+    const end = (v) => { if (ro) ro.disconnect(); mask.remove(); document.removeEventListener("keydown", onKey, true); resolve(v); };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(null); } };
+    mask.addEventListener("wheel", (e) => { e.preventDefault(); $("viewer").scrollBy({ top: e.deltaY, left: e.deltaX }); }, { passive: false });
+    mask.addEventListener("pointerdown", (e) => {
+      start = { x: e.clientX, y: e.clientY }; mask.setPointerCapture(e.pointerId);
+      box.style.display = "block"; mask.querySelector(".ai-sel-tip").style.display = "none";
+    });
+    mask.addEventListener("pointermove", (e) => {
+      if (!start) return;
+      const x = Math.min(start.x, e.clientX), y = Math.min(start.y, e.clientY);
+      Object.assign(box.style, { left: (x - vr.left) + "px", top: (y - vr.top) + "px", width: Math.abs(e.clientX - start.x) + "px", height: Math.abs(e.clientY - start.y) + "px" });
+    });
+    mask.addEventListener("pointerup", (e) => {
+      if (!start) return;
+      const r = { left: Math.min(start.x, e.clientX), top: Math.min(start.y, e.clientY), right: Math.max(start.x, e.clientX), bottom: Math.max(start.y, e.clientY) };
+      start = null;
+      if (r.right - r.left < 12 || r.bottom - r.top < 12) { box.style.display = "none"; return; }
+      end(aiCaptureRect(r));
+    });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(mask);
+  });
+}
+function aiImageFromBlob(blob) {
+  return new Promise((resolve) => {
+    const img = new Image(), u = URL.createObjectURL(blob);
+    img.onload = () => { const { c, ctx } = aiCanvasOut(img.naturalWidth, img.naturalHeight); ctx.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); resolve(aiFinishCapture(c, "Pasted image")); };
+    img.onerror = () => { URL.revokeObjectURL(u); resolve(null); };
+    img.src = u;
+  });
+}
+
+/* ---- UI ---- */
+const aiMode = () => localStorage.getItem(AI_MODE_KEY) === "copilot" ? "copilot" : "gemini";
+function aiAddPending(im) {
+  if (!im) return;
+  if (AI.pending.length >= 4) AI.pending.shift();
+  AI.pending.push(im); aiRenderPending();
+}
+function aiThumbHtml(im, i, removable) {
+  return `<div class="ai-thumb" data-i="${i}" title="${esc(im.label || "Image")}"><img src="${im.url}" alt="">${removable ? `<button class="x" data-x="${i}" title="Remove">✕</button>` : ""}</div>`;
+}
+function aiRenderPending() {
+  $("ai-pending").innerHTML = AI.pending.map((im, i) => aiThumbHtml(im, i, true)).join("");
+}
+function aiZoom(url) {
+  const z = document.createElement("div"); z.className = "ai-zoom"; z.innerHTML = `<img src="${url}" alt="">`;
+  z.addEventListener("click", () => z.remove()); document.body.appendChild(z);
+}
+let aiRenderAll = null;
+function aiRenderMsgs() {
+  const box = $("ai-msgs");
+  if (!AI.msgs.length) {
+    box.innerHTML = AI.hasKey === false
+      ? `<div class="ai-card"><b>Add your Gemini key to start.</b><br>Get a free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> (sign in, then Create API key), and paste it in Settings. It's encrypted and stays on this laptop.<br><button class="btn small primary" id="ai-open-settings">Open Settings</button></div>`
+      : `<div class="ai-empty">Attach the question with <b>On screen</b>, <b>Whole page</b> or <b>Draw a box</b>, then ask. You can keep asking follow-ups here.</div>
+         <div class="ai-quick">${["Solve step by step", "Explain each option", "Just give me a hint", "What concept is this testing?"].map(q => `<span class="chip" data-q="${esc(q)}">${esc(q)}</span>`).join("")}</div>`;
+    return;
+  }
+  box.innerHTML = AI.msgs.map((m, i) => {
+    if (m.role === "user") return `<div class="ai-msg user">${m.images && m.images.length ? `<div class="ai-thumbs">${m.images.map((im, k) => aiThumbHtml(im, i + ":" + k, false)).join("")}</div>` : ""}${esc(m.text || "Solve this question step by step.")}</div>`;
+    if (m.err) return `<div class="ai-msg model err" data-m="${i}">${esc(m.err)}<div class="ai-meta">${m.kind === "key" ? `<button data-act="settings">Open Settings</button>` : ""}<button data-act="retry">Try again</button></div></div>`;
+    const body = m.text ? aiMd(m.text) : `<span class="ai-typing"><i></i><i></i><i></i></span><span class="ai-note">${esc(m.note || "")}</span>`;
+    const secs = m.ttft ? ` · started in ${(m.ttft / 1000).toFixed(1)}s` : "";
+    const others = (m.tried || []).filter(x => x !== m.model);
+    return `<div class="ai-msg model" data-m="${i}"><div class="ai-md">${body}</div>${m.done ? `<div class="ai-meta"><span title="${others.length ? esc("Also asked: " + others.join(", ")) : ""}">${esc(m.model || "")}${secs}${m.stopped ? " · stopped" : ""}</span><button data-act="copy">Copy</button></div>` : ""}</div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+aiRenderAll = aiRenderMsgs;
+function aiPaintLast(m) {
+  const box = $("ai-msgs"), i = AI.msgs.indexOf(m);
+  const el = box.querySelector(`[data-m="${i}"] .ai-md`);
+  if (!el) { aiRenderMsgs(); return; }
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  el.innerHTML = aiMd(m.text);
+  if (near) box.scrollTop = box.scrollHeight;
+}
+function aiPaintNote(m) {
+  const el = $("ai-msgs").querySelector(`[data-m="${AI.msgs.indexOf(m)}"] .ai-note`);
+  if (el) el.textContent = m.note || ""; else aiRenderMsgs();
+}
+function aiSetBusy(b) {
+  AI.busy = b; window.__pyqAiBusy = b;
+  $("ai-send").textContent = b ? "Stop" : "Send";
+  $("ai-send").classList.toggle("danger", b); $("ai-send").classList.toggle("primary", !b);
+}
+async function aiRun() {
+  const key = await aiLoadKey();
+  if (!key) { AI.hasKey = false; AI.msgs.push({ role: "model", err: "Add your Gemini API key in Settings first.", kind: "key" }); aiRenderMsgs(); return; }
+  aiLibs();
+  const m = { role: "model", text: "", done: false };
+  AI.msgs.push(m); aiSetBusy(true); aiRenderMsgs();
+  AI.ctrl = new AbortController();
+  let models;
+  try { models = await aiModelsFor(key); }
+  catch (e) { Object.assign(m, { err: e.message, kind: e.kind, done: true }); aiSetBusy(false); aiRenderMsgs(); return; }
+  const auto = (localStorage.getItem(AI_MODEL_PREF) || "auto") === "auto";
+  const sig = AI.ctrl.signal, t0 = performance.now();
+  const careful = (localStorage.getItem(AI_THINK) || "fast") === "careful";
+  // Ask the first model; if it hasn't started writing after a few seconds, ask the next one too,
+  // and keep whichever starts first. A model that fails fast is replaced right away.
+  const HEDGE_MS = careful ? AI_LIMITS.careful.hedgeMs : AI_LIMITS.fast.hedgeMs, MAX_PAR = 3;
+  let last = null, t = 0, idx = 0, winner = null, fatal = false;
+  const live = new Map();   // model -> { ctl, p }
+  m.tried = [];
+  const pickWinner = (model) => {
+    if (winner) return winner === model;
+    winner = model; m.ttft = performance.now() - t0; m.note = "";
+    for (const [mm, a] of live) if (mm !== model) a.ctl.abort();
+    return true;
+  };
+  const start = () => {
+    if (idx >= models.length || winner || fatal || sig.aborted) return false;
+    const model = models[idx++], ctl = new AbortController();
+    const onStop = () => ctl.abort(); sig.addEventListener("abort", onStop, { once: true });
+    m.tried.push(model);
+    const p = (async () => {
+      let think = aiThinkCfg(model);
+      for (;;) {
+        try {
+          const out = await aiStream(key, model, (txt) => {
+            if (!pickWinner(model)) return;
+            m.text = txt;
+            const now = Date.now(); if (now - t > 120) { t = now; aiPaintLast(m); }
+          }, ctl.signal, think);
+          return { model, out };
+        } catch (e) {
+          if (e.kind === "think" && think && !ctl.signal.aborted && !winner) { think = null; continue; }   // model refused the thinking setting
+          e.model = model; throw e;
+        }
+      }
+    })().then(r => ({ ok: true, ...r }), e => ({ ok: false, e, model }))
+        .finally(() => sig.removeEventListener("abort", onStop));
+    live.set(model, { ctl, p });
+    if (m.tried.length > 1 && !winner) { m.note = `Waiting on ${m.tried.slice(0, -1).join(", ")}; also asking ${model}…`; aiPaintNote(m); }
+    return true;
+  };
+  start();
+  while (live.size) {
+    let hedgeT = null;
+    const canHedge = !winner && idx < models.length && live.size < MAX_PAR;
+    const hedge = canHedge ? new Promise(res => { hedgeT = setTimeout(() => res({ hedge: true }), HEDGE_MS); }) : null;
+    const ev = await Promise.race([...[...live.values()].map(a => a.p), ...(hedge ? [hedge] : [])]);
+    clearTimeout(hedgeT);
+    if (ev.hedge) { start(); continue; }
+    live.delete(ev.model);
+    if (sig.aborted) { Object.assign(m, { done: true, stopped: true, model: winner || ev.model }); if (!m.text) AI.msgs.pop(); last = null; break; }
+    if (ev.ok) {
+      if (winner && winner !== ev.model) continue;          // a slower try that finished anyway
+      pickWinner(ev.model);
+      const out = ev.out;
+      Object.assign(m, { text: out.text + (out.finish === "STALLED" ? "\n\n_(Gemini stopped sending partway. Try again for the rest.)_" : ""), sig: out.sig, model: ev.model, done: true, note: "" });
+      if (auto) localStorage.setItem(AI_MODEL_OK, ev.model);
+      last = null; break;
+    }
+    const e = ev.e;
+    if (winner && winner !== ev.model) continue;            // a try we stopped because another one won
+    last = e;
+    if (winner === ev.model) break;                           // the answer broke off partway: keep the text, show the error
+    if (e instanceof TypeError) { last = { message: "Couldn't reach Gemini. Check your internet connection and try again. (Inside the Claude preview, open the app from its GitHub Pages address instead.)", kind: "net" }; fatal = true; break; }
+    if (e.kind === "model" || e.kind === "busy" || e.kind === "rate") {
+      if (localStorage.getItem(AI_MODEL_OK) === ev.model) localStorage.removeItem(AI_MODEL_OK);
+      if (start()) {
+        const why = e.kind === "model" ? "isn't available" : e.kind === "rate" ? "is at its free limit" : e.slow ? "is slow right now" : "is busy";
+        m.note = `${ev.model} ${why}, asking ${m.tried[m.tried.length - 1]}…`; aiPaintNote(m);
+      }
+      continue;
+    }
+    fatal = true; break;                                      // key problems, blocked answers: stop everything
+  }
+  for (const a of live.values()) a.ctl.abort();
+  if (!last && !m.done && !sig.aborted) last = { message: "Gemini didn't answer. Try again.", kind: "other" };
+  if (sig.aborted && !m.done) { Object.assign(m, { done: true, stopped: true, model: winner || "" }); if (!m.text && AI.msgs[AI.msgs.length - 1] === m) AI.msgs.pop(); last = null; }
+  if (last && m.text && m.done) last = null;
+  if (last && winner && m.text) { Object.assign(m, { done: true, model: winner, text: m.text + "\n\n_(Gemini stopped partway: " + last.message + ")_" }); last = null; }
+  if (last) {
+    let text = last.message;
+    if (last.kind === "model") text = auto ? "None of the Gemini models tried are available on this key's free tier right now. Pick a model in Settings, or try again later." : text + " Pick another model in Settings, or use Auto.";
+    if (last.kind === "busy") text = m.tried.length > 1 ? `All ${m.tried.length} Gemini models I tried are busy or slow right now. Try again in a minute, or use the Copilot app for this one.` : "Gemini is busy right now. Try again in a minute.";
+    if (last.kind === "rate" && m.tried.length > 1) text = "Every Gemini model I tried is at its free limit right now. " + text.replace(/^You've hit Gemini's free usage limit for now\. ?/, "");
+    Object.assign(m, { err: text, kind: last.kind, done: true, text: "", note: "" });
+    if (last.kind === "key") AI.models = null;
+  }
+  aiSetBusy(false); aiRenderMsgs();
+}
+async function aiSend(textOverride) {
+  if (AI.busy) { AI.ctrl && AI.ctrl.abort(); return; }
+  const ta = $("ai-input");
+  const text = (textOverride != null ? textOverride : ta.value).trim();
+  if (!text && !AI.pending.length) { ta.focus(); return; }
+  if (!AI.msgs.some(x => x.role === "user") && !AI.pending.length) {
+    const im = aiCaptureScreen(); if (im) aiAddPending(im);   // first question: attach what's on screen
+  }
+  AI.msgs = AI.msgs.filter(x => !x.err);
+  AI.msgs.push({ role: "user", text, images: AI.pending.splice(0) });
+  ta.value = ""; aiAutoGrow(); aiRenderPending();
+  await aiRun();
+}
+function aiAutoGrow() { const ta = $("ai-input"); ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight + 2) + "px"; }
+function aiApplyMode() {
+  const m = aiMode();
+  $("ai-mode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("ai-gemini").style.display = m === "gemini" ? "flex" : "none";
+  $("ai-copilot").style.display = m === "copilot" ? "flex" : "none";
+}
+async function aiRefreshKeyState() {
+  const info = await aiKeyInfo();
+  AI.hasKey = !!info;
+  $("ai-keybox").classList.toggle("hidden", !info);
+  $("ai-key-entry").classList.toggle("hidden", !!info);
+  if (info) $("ai-key-mask").textContent = "••••••••" + info.tail;
+  if (!AI.msgs.length) aiRenderMsgs();
+  return info;
+}
+async function aiFillModelSelect() {
+  const sel = $("ai-model"), pref = localStorage.getItem(AI_MODEL_PREF) || "auto";
+  let list = AI.models;
+  if (!list && AI.hasKey) { try { const k = await aiLoadKey(); if (k) list = AI.models = await aiFetchModels(k); } catch (e) {} }
+  const opts = [["auto", "Auto (picks a free Flash model)"], ...[...new Set([...(list || []), ...(pref !== "auto" ? [pref] : [])])].sort((a, b) => aiVer(b) - aiVer(a) || a.localeCompare(b)).map(n => [n, n])];
+  sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  sel.value = pref;
+}
+function aiOpenSettings() {
+  $("modal-mask").classList.add("open");
+  try { refreshNotifStatus(); } catch (e) {} try { syncUI(); } catch (e) {}
+  aiRefreshKeyState().then(aiFillModelSelect);
+  setTimeout(() => { const el = document.querySelector(".ai-set"); if (el) el.scrollIntoView({ block: "center" }); if (!AI.hasKey) $("ai-key-input").focus(); }, 60);
+}
+// Open the connection to Google and load the model list while the user is still typing,
+// so the first question doesn't pay for that.
+let _aiWarm = null;
+function aiWarm() {
+  if (!document.querySelector('link[data-ai-pre]')) {
+    const l = document.createElement("link"); l.rel = "preconnect"; l.href = "https://generativelanguage.googleapis.com"; l.crossOrigin = "anonymous"; l.dataset.aiPre = "1"; document.head.appendChild(l);
+  }
+  if (AI.models || _aiWarm) return;
+  _aiWarm = (async () => { try { const k = await aiLoadKey(); if (k && !AI.models) AI.models = await aiFetchModels(k); } catch (e) {} finally { _aiWarm = null; } })();
+}
+function aiOpenTab() {
+  setSideOpen(true);
+  document.querySelector('#side-pane .tab[data-tab="ai"]').click();
+}
+
+/* ---- Copilot hand-off ---- */
+function aiCopilotOpen() {
+  const target = localStorage.getItem(AI_COPILOT_TARGET) || "app";
+  if (target === "web") { window.open("https://copilot.microsoft.com/", "_blank", "noopener"); return; }
+  // The Copilot app on Windows registers the ms-copilot: link. Edge may ask once to allow it.
+  const a = document.createElement("a"); a.href = "ms-copilot:"; a.style.display = "none"; document.body.appendChild(a);
+  try { a.click(); } catch (e) {}
+  a.remove();
+}
+async function aiCopilotGo() {
+  const st = $("ai-copilot-status");
+  let im = AI.pending[AI.pending.length - 1];
+  if (!im) { im = aiCaptureScreen(); if (im) aiAddPending(im); }
+  if (!im) { st.textContent = "Open a PDF and attach the question first."; return; }
+  const pngBlob = new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => { const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0); c.toBlob(b => b ? resolve(b) : reject(new Error("png")), "image/png"); };
+    img.onerror = reject; img.src = im.url;
+  });
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+  } catch (e) {
+    st.textContent = "Your browser didn't let me copy the image. Click inside the app once and try again.";
+    return;
+  }
+  const app = (localStorage.getItem(AI_COPILOT_TARGET) || "app") === "app";
+  st.innerHTML = "<b>Image copied.</b> In Copilot, press <b>Ctrl+V</b> to paste it, then ask your question." +
+    (app ? `<br>If the Copilot app didn't open (or Edge asked first, choose Open), <a href="#" id="ai-copilot-web" style="color:#a5b4fc">open the Copilot website instead</a>.` : "");
+  aiCopilotOpen();
+}
+
+/* ---- wiring ---- */
+(function aiWire() {
+  $("btn-ai").addEventListener("click", async () => {
+    if (document.querySelector(".ai-sel-mask")) return;
+    // Take the whole-screen picture before the side panel opens, then let them box the question.
+    const fresh = !AI.pending.length && !AI.busy && !!state.pdfDoc;
+    const screen = fresh ? aiCaptureScreen() : null;
+    aiOpenTab();
+    if (screen) aiAddPending(screen);
+    if (screen) {
+      const box = await aiCaptureBox("Drag a box around the question · scroll to move · Esc for just the screen");
+      if (box) { box.label = "Your box · " + box.label; aiAddPending(box); }
+    }
+    if (aiMode() === "gemini") setTimeout(() => $("ai-input").focus(), 30);
+  });
+  $("ai-cap-screen").addEventListener("click", () => aiAddPending(aiCaptureScreen()));
+  $("ai-cap-page").addEventListener("click", async () => { try { aiAddPending(await aiCapturePage()); } catch (e) { toast("Couldn't capture this page."); } });
+  $("ai-cap-box").addEventListener("click", async () => { const im = await aiCaptureBox(); if (im) { aiAddPending(im); if (aiMode() === "gemini") $("ai-input").focus(); } });
+  $("ai-pending").addEventListener("click", (e) => {
+    const x = e.target.closest("[data-x]");
+    if (x) { AI.pending.splice(+x.dataset.x, 1); aiRenderPending(); return; }
+    const t = e.target.closest(".ai-thumb"); if (t) aiZoom(AI.pending[+t.dataset.i].url);
+  });
+  $("ai-mode").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-m]"); if (!b) return;
+    localStorage.setItem(AI_MODE_KEY, b.dataset.m); aiApplyMode();
+  });
+  $("ai-msgs").addEventListener("click", async (e) => {
+    const q = e.target.closest("[data-q]"); if (q) { aiSend(q.dataset.q); return; }
+    if (e.target.closest("#ai-open-settings")) { aiOpenSettings(); return; }
+    const t = e.target.closest(".ai-thumb");
+    if (t) { const [i, k] = t.dataset.i.split(":").map(Number); const im = AI.msgs[i] && AI.msgs[i].images[k]; if (im) aiZoom(im.url); return; }
+    const act = e.target.closest("[data-act]"); if (!act) return;
+    const i = +act.closest("[data-m]").dataset.m, m = AI.msgs[i];
+    if (act.dataset.act === "copy") { try { await navigator.clipboard.writeText(m.text); toast("Copied"); } catch (er) { toast("Couldn't copy"); } }
+    else if (act.dataset.act === "settings") aiOpenSettings();
+    else if (act.dataset.act === "retry") { AI.msgs.splice(i, 1); if (!AI.busy) aiRun(); }
+  });
+  $("ai-send").addEventListener("click", () => aiSend());
+  $("ai-new").addEventListener("click", () => { if (AI.busy) AI.ctrl && AI.ctrl.abort(); AI.msgs = []; aiRenderMsgs(); $("ai-input").focus(); });
+  const ta = $("ai-input");
+  ta.addEventListener("input", aiAutoGrow);
+  ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); aiSend(); } });
+  ta.addEventListener("paste", async (e) => {
+    const files = [...(e.clipboardData ? e.clipboardData.items : [])].filter(i => i.type.startsWith("image/")).map(i => i.getAsFile()).filter(Boolean);
+    if (!files.length) return;
+    e.preventDefault();
+    for (const f of files) aiAddPending(await aiImageFromBlob(f));
+  });
+  $("ai-copilot-go").addEventListener("click", aiCopilotGo);
+  $("ai-copilot-status").addEventListener("click", (e) => {
+    if (!e.target.closest("#ai-copilot-web")) return;
+    e.preventDefault();
+    localStorage.setItem(AI_COPILOT_TARGET, "web"); $("ai-copilot-target").value = "web";
+    window.open("https://copilot.microsoft.com/", "_blank", "noopener");
+    $("ai-copilot-status").innerHTML = "Opened the Copilot website. Paste with <b>Ctrl+V</b>. I'll open the website from now on; switch back under Open in.";
+  });
+  const tgt = $("ai-copilot-target");
+  tgt.value = localStorage.getItem(AI_COPILOT_TARGET) || "app";
+  tgt.addEventListener("change", () => localStorage.setItem(AI_COPILOT_TARGET, tgt.value));
+
+  // Settings: key + model
+  const status = (msg, bad) => { const p = $("ai-key-status"); p.textContent = msg; p.style.color = bad ? "#fca5a5" : "var(--muted)"; };
+  $("ai-key-save").addEventListener("click", async () => {
+    const inp = $("ai-key-input"), v = inp.value.trim();
+    if (!v) { status("Paste your key first.", true); return; }
+    if (/\s/.test(v) || v.length < 20) { status("That doesn't look like a Gemini API key.", true); return; }
+    $("ai-key-save").disabled = true; status("Checking the key with Google…");
+    try {
+      let checked = true;
+      try { AI.models = await aiFetchModels(v); }
+      catch (e) { if (e.kind === "key") throw e; checked = false; AI.models = null; }
+      await aiSaveKey(v);
+      inp.value = "";
+      localStorage.removeItem(AI_MODEL_OK);
+      await aiRefreshKeyState(); await aiFillModelSelect();
+      status(checked ? "Key saved and encrypted. Ask AI is ready." : "Key saved and encrypted. I couldn't check it with Google just now; it'll be checked on your first question.");
+    } catch (e) { status(e.kind === "key" ? "Google says this key isn't valid, so I didn't save it. Copy the whole key again from Google AI Studio and paste it here." : e.message, true); }
+    finally { $("ai-key-save").disabled = false; }
+  });
+  $("ai-key-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("ai-key-save").click(); } e.stopPropagation(); });
+  $("ai-key-replace").addEventListener("click", () => { $("ai-key-entry").classList.remove("hidden"); $("ai-key-input").focus(); status("Paste the new key. The old one stays until you save."); });
+  $("ai-key-remove").addEventListener("click", async () => {
+    const ok = await askChoice("Remove your Gemini key?", "Ask AI will stop working on this laptop until you add a key again.", [{ label: "Cancel", value: false }, { label: "Remove", value: true, cls: "danger" }]);
+    if (!ok) return;
+    await aiRemoveKey(); await aiRefreshKeyState(); await aiFillModelSelect(); status("Key removed from this laptop.");
+  });
+  $("ai-model").addEventListener("change", (e) => { localStorage.setItem(AI_MODEL_PREF, e.target.value); localStorage.removeItem(AI_MODEL_OK); });
+  $("ai-think").value = localStorage.getItem(AI_THINK) || "fast";
+  $("ai-think").addEventListener("change", (e) => localStorage.setItem(AI_THINK, e.target.value));
+  $("btn-settings").addEventListener("click", () => { aiRefreshKeyState().then(aiFillModelSelect); });
+
+  aiApplyMode();
+  aiRefreshKeyState();
+})();
 </script>
 </body>
 </html>
