@@ -15,26 +15,60 @@
                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; -webkit-font-smoothing: antialiased; }
   main { max-width: 480px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
   .brand { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
-  h1 { font-size: 22px; margin: 4px 0 10px; letter-spacing: -0.01em; }
-  .q { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; font-size: 14px; line-height: 1.45; }
-  .q small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .acts { display: grid; gap: 10px; margin: 16px 0 6px; }
-  .big { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 14px; font-size: 17px; font-weight: 600;
-         border: 1px solid var(--border); background: var(--panel2); color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+  h1 { font-size: 20px; margin: 4px 0 10px; letter-spacing: -0.01em; }
+  .conn { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; min-height: 18px; }
+  .conn .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--muted); flex: none; }
+  .conn.on .dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
+  .conn.pick .dot { background: var(--gold); }
+  .conn label { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--text); white-space: nowrap; }
+  .q { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+  .q .qs { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; word-break: break-word; }
+  .q .qt { font-size: 15px; line-height: 1.4; margin-top: 3px; word-break: break-word; }
+  .q small { display: block; color: var(--muted); font-size: 12px; margin-top: 5px; }
+  .q.flash { animation: flash .9s ease-out; }
+  @keyframes flash { from { border-color: var(--ok); box-shadow: 0 0 0 3px rgba(52,211,153,.25); } to { border-color: var(--border); box-shadow: none; } }
+  .same { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+  .same:empty { display: none; }
+  .same .lab { width: 100%; font-size: 12px; color: var(--muted); }
+  .chip { border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 999px; padding: 8px 13px; font-size: 14px;
+          font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .chip.on { border-color: var(--accent); background: rgba(99,102,241,.22); }
+  .acts { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin: 14px 0 6px; }
+  .big { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 60px; border-radius: 14px; font-size: 16px; font-weight: 600; text-align: center;
+         border: 1px solid var(--border); background: var(--panel2); color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; padding: 0 10px; }
   .big.primary { background: linear-gradient(135deg, #6d6ff5, #9a5cf6); border-color: transparent; box-shadow: 0 10px 24px -10px rgba(124,92,246,.8); }
   .big:active { transform: scale(.985); }
-  .big svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .big.small { min-height: 46px; font-size: 15px; }
+  .big svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .big.small { min-height: 48px; font-size: 15px; }
+  .big.off { opacity: .45; pointer-events: none; }
   button.big { width: 100%; font-family: inherit; }
-  .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .shot { position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid var(--border); }
   .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .shot .tag { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11px; font-weight: 600; padding: 4px 6px; background: rgba(8,9,14,.78); color: var(--text); }
-  .shot.ok .tag { color: var(--ok); }
-  .shot.err .tag { color: var(--bad); }
-  .status { margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--muted); min-height: 20px; }
+  .shot .tag { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11px; font-weight: 600; padding: 4px 6px; background: rgba(8,9,14,.8); color: var(--text); line-height: 1.3; }
+  .shot .tag i { display: block; font-style: normal; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shot.ok .tag b { color: var(--ok); }
+  .shot.err .tag b { color: var(--bad); }
+  .status { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--muted); min-height: 20px; }
   .status.ok { color: var(--ok); }
   .status.bad { color: var(--bad); }
+  details.all { margin-top: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+  details.all summary { padding: 13px 14px; font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+  details.all summary::-webkit-details-marker { display: none; }
+  details.all summary span { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .find { padding: 0 12px 12px; }
+  .find input { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .rows { max-height: 52vh; overflow: auto; margin-top: 8px; }
+  .row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 6px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); font: inherit; cursor: pointer; }
+  .row:first-child { border-top: 0; }
+  .row.on { background: rgba(99,102,241,.16); border-radius: 8px; }
+  .row .rs { font-weight: 700; font-size: 14px; min-width: 52px; }
+  .row .rt { flex: 1; font-size: 13.5px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .row .rp { font-size: 11.5px; color: var(--muted); white-space: nowrap; text-align: right; }
+  .tg { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 5px; padding: 1px 5px; margin-left: 4px; }
+  .tg.due { background: rgba(245,158,11,.2); color: var(--gold); }
+  .tg.r { background: rgba(248,113,113,.2); color: #fca5a5; } .tg.b { background: rgba(96,165,250,.2); color: #93c5fd; } .tg.g { background: rgba(52,211,153,.2); color: #6ee7b7; }
+  .more { font-size: 12.5px; color: var(--muted); padding: 10px 6px 2px; }
   .acct { margin-top: 16px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
   .acct a { color: #a5a8ff; }
   .hide { display: none !important; }
@@ -44,46 +78,63 @@
 <main>
   <div class="brand">PYQ Revision Companion</div>
   <h1>Capture from Mobile</h1>
-  <div class="q" id="q"></div>
+  <div class="conn" id="conn"><span class="dot"></span><span id="conn-t"></span>
+    <label class="hide" id="follow-l"><input type="checkbox" id="follow"> Follow laptop</label></div>
+  <div class="q" id="q"><div class="qs" id="qs"></div><div class="qt" id="qt"></div><small id="qm"></small></div>
+  <div class="same" id="same"></div>
 
   <div class="acts" id="acts">
-    <label class="big primary"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo
+    <label class="big primary" id="cam-l"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo
       <input type="file" accept="image/*" capture="environment" id="cam" hidden></label>
-    <label class="big"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>Choose from gallery
+    <label class="big" id="gal-l"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>Gallery
       <input type="file" accept="image/*" multiple id="gal" hidden></label>
   </div>
-  <button class="big small hide" id="signin">Sign in with Google to send</button>
+  <button class="big small hide" id="signin">Sign in with Google</button>
 
-  <div class="list" id="list"></div>
   <div class="status" id="status"></div>
+  <div class="list" id="list"></div>
+
+  <details class="all" id="all">
+    <summary>All questions <span id="all-n"></span></summary>
+    <div class="find"><input id="find" type="search" placeholder="Search number or words" autocomplete="off"><div class="rows" id="rows"></div></div>
+  </details>
   <div class="acct" id="acct"></div>
 </main>
 
 <script>
 (() => {
   /* Same Google sign-in and the same hidden Drive app folder as the laptop app's sync.
-     A photo goes up tagged with its book and question; the laptop adds it to that
-     question's notes on its next sync and then removes it from Drive. */
+     Scan once and keep this page open: it follows the question you last opened on the laptop
+     (the laptop writes it to Drive, this page checks about every 2 s), or you pick one here.
+     Each photo goes up tagged with the question shown when you tapped the button; the laptop
+     adds it to that question's notes on its next look and then removes it from Drive. */
   const CLIENT_ID = "1030904496370-aj54nsga13q6s5tn4prk1vmqth8r0837.apps.googleusercontent.com";
   const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+  const DRIVE = "https://www.googleapis.com/drive/v3/files";
   const $ = (id) => document.getElementById(id);
+  const LS = localStorage;
+  const lsGet = (k, d) => { try { const v = JSON.parse(LS.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { LS.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const P = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
-  const book = P.get("b") || "", qid = P.get("q") || "", shortId = P.get("s") || "", title = P.get("t") || "", want = (P.get("e") || "").toLowerCase();
+  if (P.get("e")) LS.setItem("pyq-cap-want", P.get("e").toLowerCase());
+  const want = (LS.getItem("pyq-cap-want") || "").toLowerCase();
+  /* A per-question QR starts on its question; a plain visit picks up where this phone left off. */
+  const fromQr = P.get("b") && P.get("q") ? { b: P.get("b"), q: P.get("q"), s: P.get("s") || "", t: P.get("t") || "", p: parseInt(P.get("q")) || 0 } : null;
+  if (location.hash) history.replaceState(null, "", location.pathname);
+
+  let target = fromQr || lsGet("pyq-cap-last", null);   /* { b, q, s, t, p, bn } */
+  let follow = LS.getItem("pyq-cap-follow") !== "0";
+  let ptr = null, ptrAt = "", baseline = fromQr ? null : "", picked = false;
+  let list = lsGet("pyq-cap-list", null);              /* { lid, lv, b, name, qs } */
 
   const status = (msg, kind) => { const s = $("status"); s.textContent = msg || ""; s.className = "status" + (kind ? " " + kind : ""); };
-  if (!book || !qid) {
-    $("q").textContent = "This link is missing its question.";
-    $("acts").classList.add("hide");
-    status("Open the question's notes on your laptop, press Capture from Mobile and scan the new QR.", "bad");
-    return;
-  }
-  $("q").textContent = (shortId ? shortId + " — " : "") + (title || "Question");
-  const sm = document.createElement("small"); sm.textContent = "Photos go into this question's notes on your laptops."; $("q").appendChild(sm);
 
-  /* Token kept for its hour, so a second photo doesn't ask again. */
-  let tok = null, tokExp = 0, email = localStorage.getItem("pyq-cap-email") || "";
-  try { const t = JSON.parse(localStorage.getItem("pyq-cap-tok") || "null"); if (t && t.e > Date.now() + 60000) { tok = t.t; tokExp = t.e; } } catch (e) {}
+  /* ---- Google token, kept for its hour so photos don't ask again ---- */
+  let tok = null, tokExp = 0, email = LS.getItem("pyq-cap-email") || "";
+  { const t = lsGet("pyq-cap-tok", null); if (t && t.e > Date.now() + 60000) { tok = t.t; tokExp = t.e; } }
   const haveTok = () => tok && Date.now() < tokExp - 60000;
+  const wrongAccount = () => want && email && email !== want;
+  const ready = () => haveTok() && email && !wrongAccount();
 
   let client = null, waiting = null;
   const gis = document.createElement("script");
@@ -95,7 +146,7 @@
         const w = waiting; waiting = null; if (!w) return;
         if (r.error) return w.rej(new Error(r.error_description || r.error));
         tok = r.access_token; tokExp = Date.now() + (r.expires_in || 3600) * 1000;
-        try { localStorage.setItem("pyq-cap-tok", JSON.stringify({ t: tok, e: tokExp })); } catch (e) {}
+        lsSet("pyq-cap-tok", { t: tok, e: tokExp });
         w.res(tok);
       },
       error_callback: (e) => { const w = waiting; waiting = null; if (w) w.rej(new Error(e && e.type === "popup_failed_to_open" ? "The sign-in window was blocked." : "Sign-in was closed.")); },
@@ -112,19 +163,87 @@
   }
   async function api(url, opt = {}) {
     const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: "Bearer " + tok }, opt.headers || {}) }));
-    if (r.status === 401) { tok = null; tokExp = 0; localStorage.removeItem("pyq-cap-tok"); throw new Error("signin"); }
-    if (!r.ok) throw new Error("Google Drive said " + r.status);
+    if (r.status === 401) { tok = null; tokExp = 0; LS.removeItem("pyq-cap-tok"); render(); throw new Error("signin"); }
+    if (!r.ok) { const e = new Error("Google Drive said " + r.status); e.code = r.status; throw e; }
     return r;
   }
   async function whoAmI() {
     const j = await (await api("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")).json();
     email = ((j.user && j.user.emailAddress) || "").toLowerCase();
-    localStorage.setItem("pyq-cap-email", email);
+    LS.setItem("pyq-cap-email", email);
     return email;
   }
-  const wrongAccount = () => want && email && email !== want;
+  const listQ = (kind) => encodeURIComponent(`appProperties has { key='kind' and value='${kind}' } and trashed=false`);
 
-  /* Phone photos are big: keep the longest side at 2000px (the laptop trims further). */
+  /* ---- Which question: the laptop's pointer, or one picked here ---- */
+  const label = (x) => x ? (x.s || String(x.q).split(":").pop()) : "";
+  function setTarget(x, how) {
+    const changed = !target || target.q !== x.q || target.b !== x.b;
+    target = { b: x.b, q: x.q, s: x.s || "", t: x.t || "", p: x.p || parseInt(x.q) || 0, bn: x.bn || (target && target.b === x.b ? target.bn : "") };
+    lsSet("pyq-cap-last", target);
+    picked = how === "pick";
+    renderTarget();
+    if (changed && how !== "init") { const q = $("q"); q.classList.remove("flash"); void q.offsetWidth; q.classList.add("flash"); if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }
+  }
+  function applyPtr(desc) {
+    let d; try { d = JSON.parse(desc || "{}"); } catch (e) { return; }
+    if (!d.q || !d.b) return;
+    ptr = d;
+    if (d.lid && (!list || list.lid !== d.lid || list.lv !== d.lv)) loadList(d.lid, d.lv);
+    if (d.at === ptrAt) { renderConn(); return; }
+    ptrAt = d.at;
+    if (baseline === null) { baseline = d.at; if (target && target.q === d.q && target.b === d.b) setTarget(d, "init"); renderConn(); return; }
+    if (follow) setTarget(d, "laptop");
+    renderConn();
+  }
+  let ptrId = LS.getItem("pyq-cap-ptr") || "", ptrFound = 0, polling = false, pollT = null, lastOk = 0;
+  async function pollPtr() {
+    if (!ready() || document.visibilityState !== "visible") return;
+    if (!ptrId || Date.now() - ptrFound > 30000) {
+      const files = (await (await api(`${DRIVE}?spaces=appDataFolder&q=${listQ("capnow")}&orderBy=modifiedTime desc&pageSize=5&fields=files(id,description)`)).json()).files || [];
+      ptrFound = Date.now();
+      if (!files.length) { ptrId = ""; lastOk = Date.now(); renderConn(); return; }
+      ptrId = files[0].id; LS.setItem("pyq-cap-ptr", ptrId);
+      lastOk = Date.now(); applyPtr(files[0].description); return;
+    }
+    try { const j = await (await api(`${DRIVE}/${ptrId}?fields=description`)).json(); lastOk = Date.now(); applyPtr(j.description); }
+    catch (e) { if (e.code === 404) { ptrId = ""; ptrFound = 0; } else throw e; }
+  }
+  async function loop() {
+    clearTimeout(pollT); pollT = null;
+    if (polling) return; polling = true;
+    try { await pollPtr(); await beat(); }
+    catch (e) { if (e.message !== "signin") renderConn(e.message); }
+    finally { polling = false; }
+    if (ready() && document.visibilityState === "visible") pollT = setTimeout(loop, 2000);
+  }
+  /* Tell the laptop a phone is here (it then shares the question you open and looks for photos often). */
+  let beatId = LS.getItem("pyq-cap-beat") || "", beatAt = 0, beatN = 0;
+  async function beat() {
+    if (Date.now() - beatAt < 30000) return;
+    beatAt = Date.now();
+    const description = JSON.stringify({ at: new Date().toISOString(), n: ++beatN + "-" + Math.random().toString(36).slice(2, 6) });
+    if (beatId) {
+      try { await api(`${DRIVE}/${beatId}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ description }) }); return; }
+      catch (e) { if (e.code !== 404) throw e; beatId = ""; }
+    }
+    const files = (await (await api(`${DRIVE}?spaces=appDataFolder&q=${listQ("capphone")}&fields=files(id)`)).json()).files || [];
+    if (files.length) beatId = files[0].id;
+    else beatId = (await (await api(`${DRIVE}?fields=id`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "pyq-cap-phone.json", parents: ["appDataFolder"], appProperties: { kind: "capphone" }, description }) })).json()).id;
+    LS.setItem("pyq-cap-beat", beatId);
+    if (files.length) await api(`${DRIVE}/${beatId}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ description }) });
+  }
+  async function loadList(lid, lv) {
+    try {
+      const j = await (await api(`${DRIVE}/${lid}?alt=media`)).json();
+      list = { lid, lv, b: j.b, name: j.name || "", qs: Array.isArray(j.qs) ? j.qs : [] };
+      lsSet("pyq-cap-list", list);
+      renderTarget(); renderRows();
+    } catch (e) {}
+  }
+
+  /* ---- Photos ---- */
   function shrink(file) {
     return new Promise((res, rej) => {
       const url = URL.createObjectURL(file), img = new Image();
@@ -140,25 +259,34 @@
       img.src = url;
     });
   }
-
-  const items = []; /* { blob, el, state: wait | up | ok | err } */
-  function tag(it, st, text) { it.state = st; it.el.className = "shot " + st; it.el.querySelector(".tag").textContent = text; }
+  const items = []; /* { blob, el, to, state: wait | up | ok | err } */
+  function tag(it, st, text) {
+    it.state = st; it.el.className = "shot " + st;
+    const t = it.el.querySelector(".tag"); t.innerHTML = "<b></b><i></i>";
+    t.querySelector("b").textContent = text; t.querySelector("i").textContent = "→ " + label(it.to);
+  }
+  /* The question is fixed when you tap the button, so a laptop that moves on meanwhile can't change it. */
+  let lock = null;
+  const lockNow = () => { lock = target ? { to: Object.assign({}, target), at: Date.now() } : null; };
   async function addFiles(files) {
+    const to = lock && Date.now() - lock.at < 15 * 60 * 1000 ? lock.to : target; lock = null;
+    if (!to) { status("Open a question on your laptop, or pick one under All questions, first.", "bad"); return; }
     for (const f of Array.from(files || [])) {
       if (!/^image\//.test(f.type || "image/")) continue;
       const el = document.createElement("div"); el.className = "shot";
-      el.innerHTML = '<img alt=""><div class="tag">Getting ready…</div>';
+      el.innerHTML = '<img alt=""><div class="tag"></div>';
       $("list").prepend(el);
-      const it = { el, state: "wait", blob: null }; items.push(it);
+      const it = { el, state: "wait", blob: null, to: Object.assign({}, to) }; items.push(it);
+      tag(it, "wait", "Getting ready…");
       try { it.blob = await shrink(f); el.querySelector("img").src = URL.createObjectURL(it.blob); tag(it, "wait", "Ready to send"); }
       catch (e) { tag(it, "err", "Couldn't read"); }
     }
-    if (haveTok() && email && !wrongAccount()) sendAll(); else render();
+    if (ready()) sendAll(); else render();
   }
   async function upload(it) {
     const meta = { name: "pyq-capture-" + Date.now() + ".jpg", parents: ["appDataFolder"], mimeType: "image/jpeg",
                    appProperties: { kind: "cap" },
-                   description: JSON.stringify({ b: book, q: qid, s: shortId, title, at: new Date().toISOString() }) };
+                   description: JSON.stringify({ b: it.to.b, q: it.to.q, s: it.to.s, title: it.to.t, at: new Date().toISOString() }) };
     const b = "pyqcap" + Date.now() + Math.random().toString(36).slice(2, 7);
     const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: image/jpeg\r\n\r\n`, it.blob, `\r\n--${b}--`]);
     await api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body });
@@ -176,38 +304,117 @@
     } finally { sending = false; }
     render();
   }
+
+  /* ---- Drawing ---- */
+  const ago = (iso) => { const s = Math.round((Date.now() - Date.parse(iso)) / 1000); return !(s >= 0) ? "" : s < 90 ? "" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " days ago"; };
+  function renderConn(err) {
+    const c = $("conn"), t = $("conn-t");
+    $("follow-l").classList.toggle("hide", !ready());
+    $("follow").checked = follow;
+    if (!ready()) { c.className = "conn"; t.textContent = "Not connected"; return; }
+    if (err) { c.className = "conn"; t.textContent = "Can't reach Google Drive. Retrying…"; return; }
+    if (!ptr) { c.className = "conn on"; t.textContent = lastOk ? "Connected. Open a question on your laptop." : "Connecting…"; return; }
+    const old = ago(ptr.at);
+    if (picked || !follow) { c.className = "conn pick"; t.textContent = follow ? "Picked here. Switches when you open another on the laptop." : "Picked here. Not following the laptop."; return; }
+    c.className = "conn on"; t.textContent = "Following your laptop" + (old ? ` · opened there ${old}` : "");
+  }
+  function sameQs() {
+    if (!target) return [];
+    if (list && list.b === target.b && list.qs.length) return list.qs.filter(x => x.p === target.p);
+    if (ptr && ptr.b === target.b && ptr.p === target.p) return ptr.same || [];
+    return [];
+  }
+  function renderTarget() {
+    if (!target) {
+      $("qs").textContent = "No question yet";
+      $("qt").textContent = "Open a question's notes, or click it in the list, on your laptop. Or pick one under All questions.";
+      $("qm").textContent = ""; $("same").innerHTML = "";
+    } else {
+      $("qs").textContent = label(target);
+      $("qt").textContent = target.t || "";
+      const bn = target.bn || (list && list.b === target.b ? list.name : "") || (ptr && ptr.b === target.b ? ptr.bn : "");
+      $("qm").textContent = [target.p ? "Page " + target.p : "", bn].filter(Boolean).join(" · ");
+      const box = $("same"); box.innerHTML = "";
+      const same = sameQs();
+      if (same.length > 1) {
+        const l = document.createElement("div"); l.className = "lab"; l.textContent = "Also on this page:"; box.appendChild(l);
+        for (const x of same) {
+          const b = document.createElement("button"); b.className = "chip" + (x.q === target.q ? " on" : "");
+          b.textContent = label(x);
+          b.addEventListener("click", () => { setTarget(Object.assign({ b: target.b, p: target.p }, x), "pick"); renderRows(); renderConn(); });
+          box.appendChild(b);
+        }
+      }
+    }
+    $("cam-l").classList.toggle("off", !target); $("gal-l").classList.toggle("off", !target);
+  }
+  function renderRows() {
+    const box = $("rows"); box.innerHTML = "";
+    if (!list || !list.qs.length) { $("all-n").textContent = ""; box.innerHTML = '<div class="more">The list comes from your laptop once you open a question there.</div>'; return; }
+    $("all-n").textContent = list.qs.length + (list.name ? " · " + list.name.replace(/\.pdf$/i, "").slice(0, 28) : "");
+    const f = $("find").value.trim().toLowerCase();
+    let qs = list.qs.map((x, i) => Object.assign({ i }, x));
+    if (f) qs = qs.filter(x => (label(x) + " " + x.t + " p" + x.p).toLowerCase().includes(f));
+    const rank = (x) => x.d ? 0 : (x.m ? 1 : 2);
+    qs.sort((a, b) => (rank(a) - rank(b)) || (a.i - b.i));
+    const MAX = 150;
+    for (const x of qs.slice(0, MAX)) {
+      const r = document.createElement("button"); r.className = "row" + (target && target.b === list.b && target.q === x.q ? " on" : "");
+      const tags = (x.d ? '<span class="tg due">DUE</span>' : "") + String(x.m || "").replace("✓", "").split("").filter(c => "rbg".includes(c)).map(c => `<span class="tg ${c}">${c.toUpperCase()}</span>`).join("");
+      r.innerHTML = `<span class="rs"></span><span class="rt"></span><span class="rp">p${x.p}<br>${tags}</span>`;
+      r.querySelector(".rs").textContent = label(x); r.querySelector(".rt").textContent = x.t || "";
+      r.addEventListener("click", () => { setTarget({ b: list.b, bn: list.name, q: x.q, s: x.s, t: x.t, p: x.p }, "pick"); renderRows(); renderConn(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+      box.appendChild(r);
+    }
+    if (qs.length > MAX) { const m = document.createElement("div"); m.className = "more"; m.textContent = `${qs.length - MAX} more. Type a number or a word to find one.`; box.appendChild(m); }
+    if (!qs.length) box.innerHTML = '<div class="more">No question matches.</div>';
+  }
   function render() {
     const pending = items.filter(i => (i.state === "wait" || i.state === "err") && i.blob).length;
     const sent = items.filter(i => i.state === "ok").length;
-    const needSign = pending && (!haveTok() || !email || wrongAccount());
     const sb = $("signin");
-    sb.classList.toggle("hide", !pending || sending);
-    sb.textContent = wrongAccount() ? "Switch Google account" : !haveTok() ? "Sign in with Google to send" : lastErr ? "Try again" : "Send";
+    const showSign = !ready() || (pending && !sending);
+    sb.classList.toggle("hide", !showSign);
+    sb.textContent = wrongAccount() ? "Switch Google account" : !haveTok() ? (email ? "Reconnect to Google" : "Sign in with Google") : lastErr ? "Try again" : "Send";
     if (wrongAccount()) status(`This phone is signed in as ${email}, but your laptops sync with ${want}. Switch to ${want} so the photo reaches your notes.`, "bad");
-    else if (pending && !needSign) status(lastErr ? `${pending} ${pending === 1 ? "photo" : "photos"} didn't send (${lastErr}). Tap Try again.` : "", lastErr ? "bad" : "");
-    else if (needSign) status(`${pending} ${pending === 1 ? "photo is" : "photos are"} ready. Sign in once with the Google account your laptops use.`);
-    else if (sent) status(`Sent ${sent} ${sent === 1 ? "photo" : "photos"}. It shows in this question's notes on your laptop within a few seconds. Take another anytime.`, "ok");
+    else if (!haveTok() && pending) status(`${pending} ${pending === 1 ? "photo is" : "photos are"} ready. Tap ${email ? "Reconnect" : "Sign in"} to send ${pending === 1 ? "it" : "them"}.`);
+    else if (!haveTok()) status(email ? "Google asks again about once an hour. One tap reconnects, no scan needed." : "Sign in once with the Google account your laptops use.");
+    else if (pending) status(lastErr ? `${pending} ${pending === 1 ? "photo" : "photos"} didn't send (${lastErr}). Tap Try again.` : "", lastErr ? "bad" : "");
+    else if (sent) status(`Sent ${sent} ${sent === 1 ? "photo" : "photos"}. Each lands in its question's notes on your laptop in a few seconds.`, "ok");
     else status("");
     $("acct").innerHTML = "";
     if (email && haveTok()) {
-      $("acct").textContent = "Signed in as " + email + ". ";
+      $("acct").textContent = "Signed in as " + email + ". Keep this page open (or add it to your home screen) to skip the scan next time. ";
       const a = document.createElement("a"); a.href = "#"; a.textContent = "Use another account";
       a.addEventListener("click", async (e) => { e.preventDefault(); await doSignIn(true); });
       $("acct").appendChild(a);
     } else if (!haveTok()) {
       $("acct").textContent = "If Google's sign-in doesn't open, open this page in Chrome (or Safari on iPhone) and try again.";
     }
+    renderConn();
+    if (ready() && !polling && !pollT) loop();
   }
   async function doSignIn(pick) {
     try {
       await signIn(pick || wrongAccount());
       await whoAmI();
-      if (!wrongAccount()) await sendAll(); else render();
+      render();
+      if (!wrongAccount()) { beatAt = 0; loop(); await sendAll(); }
     } catch (e) { status(e.message === "signin" ? "Google asked to sign in again. Tap the button once more." : e.message, "bad"); render(); }
   }
-  $("signin").addEventListener("click", () => { if (haveTok() && email && !wrongAccount()) sendAll(); else doSignIn(false); });
+  $("signin").addEventListener("click", () => { if (ready()) sendAll(); else doSignIn(false); });
+  for (const id of ["cam-l", "gal-l"]) $(id).addEventListener("click", lockNow);
   $("cam").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
   $("gal").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+  $("follow").addEventListener("change", (e) => {
+    follow = e.target.checked; LS.setItem("pyq-cap-follow", follow ? "1" : "0");
+    if (follow && ptr) { picked = false; setTarget(ptr, "laptop"); renderRows(); }
+    renderConn();
+  });
+  $("find").addEventListener("input", renderRows);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { beatAt = 0; pollT = null; loop(); } });
+
+  renderTarget(); renderRows();
   if (haveTok() && !email) whoAmI().then(render).catch(render); else render();
 })();
 </script>

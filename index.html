@@ -1045,7 +1045,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261220204231">
+<meta name="app-build" content="20261220213500">
 </head>
 <body>
 
@@ -3013,6 +3013,7 @@ function toggleDone(qid) {
 let popoverFor = null;
 function openPopover(qid, anchorEl) {
   popoverFor = qid;
+  capNote(qid);
   const m = state.marks.get(qid);
   const pop = $("popover");
   pop.classList.remove("hidden");
@@ -3270,6 +3271,7 @@ async function jumpToMark(i) {
   if (i < 0 || i >= state.filtered.length) return;
   state.currentMatchIdx = i;
   const m = state.filtered[i];
+  capNote(m.qid);
   await scrollToY(m.page, m.y);
   document.querySelectorAll("#list .item").forEach((el, j) => el.classList.toggle("active", j === i));
 }
@@ -7053,7 +7055,8 @@ function capStatus() {
   const el = document.querySelector(".cap-status"); if (!el || !CAP.wait) return;
   const n = CAP.wait.got;
   el.classList.toggle("ok", n > 0);
-  el.innerHTML = n ? `<span class="dot"></span>Got ${n} ${n === 1 ? "photo" : "photos"}. It's in this question's notes. Send more anytime.` : `<span class="dot"></span>Waiting for your photo…`;
+  const phone = Date.now() - (CAPS.phoneAt || 0) < 75000 ? " Phone connected." : "";
+  el.innerHTML = n ? `<span class="dot"></span>Got ${n} ${n === 1 ? "photo" : "photos"}. It's in this question's notes. Send more anytime.` : `<span class="dot"></span>Waiting for your photo…${phone}`;
 }
 function capClose() {
   clearInterval(CAP.timer); CAP.timer = null; CAP.wait = null;
@@ -7093,16 +7096,129 @@ function capOpen() {
   /* Everything rides after # so it never reaches the web server, only the phone's browser. */
   const url = capPageUrl() + "#" + h.toString();
   body.innerHTML = `<div class="cap-qr">${capQrSvg(url)}</div>
-    <div class="cap-steps">Scan with your phone camera. Take a photo of your rough book and it lands in this question's notes in a few seconds.${email ? `<br>Use the same Google account on your phone: <b>${esc(email)}</b>.` : ""}</div>
+    <div class="cap-steps">Scan once with your phone camera and keep that page open. It follows the question you open here (notes pencil or a row in the list), so you don't scan again this session. Photos land in that question's notes in a few seconds.${email ? `<br>Use the same Google account on your phone: <b>${esc(email)}</b>.` : ""}</div>
     <div class="cap-status"></div>`;
+  /* While the QR is up, capPoll looks for new photos every 3 seconds (a cheap list call),
+     and the phone that scans it follows whatever question you open next. */
+  CAPS.liveUntil = Date.now() + CAP_LIVE_MS;
+  capNote(m.qid);
   capStatus();
-  /* While the QR is up, look for new photos every 4 seconds (a cheap list call). */
-  CAP.timer = setInterval(async () => {
-    if (!CAP.wait || SY.busy || SY.needTap || document.visibilityState !== "visible") return;
-    try { if ((await capList()).length) syncNow(); } catch (e) {}
-  }, 4000);
 }
 $("pop-mobile").addEventListener("click", (e) => { e.stopPropagation(); capOpen(); });
+
+/* ---- One scan per study session ----
+   The phone page stays open and follows this laptop. While a phone is connected (it touches
+   a small "pyq-cap-phone.json" file in the same hidden Drive folder every ~30 s), this laptop
+   writes the question you last opened (notes pencil or a row in the list) into "pyq-cap-now.json",
+   plus the current book's question list into one "caplist" file per book. The phone reads them
+   every ~2 s. While the phone is connected, this laptop also looks for its photos every ~3 s.
+   Plain scrolling never changes the question. Nothing is written when no phone is connected. */
+const CAPS = { cur: null, liveUntil: 0, beats: null, tick: 0, pubT: null, pubBusy: false, pubAgain: false,
+  ptrId: localStorage.getItem("pyq-cap-ptr") || "", lists: (() => { try { return JSON.parse(localStorage.getItem("pyq-cap-lists") || "{}"); } catch (e) { return {}; } })() };
+const CAP_LIVE_MS = 5 * 60 * 1000;
+const capLive = () => Date.now() < CAPS.liveUntil;
+function capHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+/* Called when you open a question's notes or click its row. */
+function capNote(qid) {
+  if (!state.pdfId || !qid) return;
+  CAPS.cur = { pid: state.pdfId, qid };
+  if (!capLive()) return;
+  clearTimeout(CAPS.pubT); CAPS.pubT = setTimeout(capPublish, 250);
+}
+function capQuestionList() {
+  const ms = Array.from(state.marks.values()).sort((a, b) => (a.page - b.page) || ((a.y || 0) - (b.y || 0)));
+  return ms.map(m => ({ q: m.qid, s: String(m.id_short || ""), t: String(m.title || "").slice(0, 90), p: m.page,
+    d: isDue(m) ? 1 : 0, m: (m.colors || []).join("") + (m.done ? "✓" : ""), n: (m.images || []).length + (m.notes ? 1 : 0) }));
+}
+async function capWriteList(base, name) {
+  const qs = capQuestionList(), bk = capHash(base);
+  const body = JSON.stringify({ v: 1, b: base, name, qs });
+  const lv = capHash(body);
+  let id = CAPS.lists[bk] && CAPS.lists[bk].id;
+  if (id && CAPS.lists[bk].lv === lv) return { lid: id, lv };
+  const save = () => { CAPS.lists[bk] = { id, lv }; localStorage.setItem("pyq-cap-lists", JSON.stringify(CAPS.lists)); };
+  if (id) {
+    try { await syncApi(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media&fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body }); save(); return { lid: id, lv }; }
+    catch (e) { if (!/ 404$/.test(e.message)) throw e; id = ""; }
+  }
+  const q = encodeURIComponent(`appProperties has { key='kind' and value='caplist' } and appProperties has { key='bk' and value='${bk}' } and trashed=false`);
+  const found = ((await (await syncApi(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id)`)).json()).files || [])[0];
+  if (found) {
+    id = found.id;
+    await syncApi(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media&fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body });
+  } else {
+    const b = "pyqcl" + Date.now();
+    const multi = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: "pyq-cap-list.json", parents: ["appDataFolder"], appProperties: { kind: "caplist", bk } })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
+    id = (await (await syncApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body: multi })).json()).id;
+  }
+  save();
+  return { lid: id, lv };
+}
+async function capPtrFind() {
+  const q = encodeURIComponent("appProperties has { key='kind' and value='capnow' } and trashed=false");
+  const files = (await (await syncApi(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&orderBy=modifiedTime desc&fields=files(id)`)).json()).files || [];
+  for (const f of files.slice(1)) syncApi(`https://www.googleapis.com/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
+  return files[0] ? files[0].id : "";
+}
+async function capPtrWrite(description) {
+  const meta = { description, modifiedTime: new Date().toISOString() };
+  for (let k = 0; k < 2; k++) {
+    if (!CAPS.ptrId) CAPS.ptrId = await capPtrFind();
+    if (!CAPS.ptrId) {
+      const r = await (await syncApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ name: "pyq-cap-now.json", parents: ["appDataFolder"], appProperties: { kind: "capnow" } }, meta)) })).json();
+      CAPS.ptrId = r.id; localStorage.setItem("pyq-cap-ptr", CAPS.ptrId); return;
+    }
+    localStorage.setItem("pyq-cap-ptr", CAPS.ptrId);
+    try { await syncApi(`https://www.googleapis.com/drive/v3/files/${CAPS.ptrId}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(meta) }); return; }
+    catch (e) { if (!/ 404$/.test(e.message)) throw e; CAPS.ptrId = ""; localStorage.removeItem("pyq-cap-ptr"); }
+  }
+}
+async function capPublish() {
+  if (!CAPS.cur || !capLive() || !syncOn() || SY.needTap) return;
+  if (CAPS.pubBusy) { CAPS.pubAgain = true; return; }
+  CAPS.pubBusy = true;
+  try {
+    const { pid, qid } = CAPS.cur;
+    const m = (state.pdfId === pid && state.marks.get(qid)) || await dbGet("marks", `${pid}::${qid}`);
+    if (!m) return;
+    const name = syncNameOf(pid), base = syncBaseName(name);
+    const li = state.pdfId === pid ? await capWriteList(base, name) : {};
+    const same = state.pdfId === pid ? (state.questionsByPage.get(m.page) || []).map(x => state.marks.get(x.qid)).filter(Boolean)
+      .map(x => ({ q: x.qid, s: String(x.id_short || ""), t: String(x.title || "").slice(0, 50) })).slice(0, 12) : [];
+    await capPtrWrite(JSON.stringify({ v: 1, at: new Date().toISOString(), b: base, bn: name.slice(0, 80), q: qid, s: String(m.id_short || ""),
+      t: String(m.title || "").slice(0, 90), p: m.page, lid: li.lid || "", lv: li.lv || "", same }));
+  } catch (e) { if (String(e.message).includes("needtap")) SY.needTap = true; console.warn("capture follow", e); }
+  finally { CAPS.pubBusy = false; if (CAPS.pubAgain) { CAPS.pubAgain = false; capPublish(); } }
+}
+/* Every 3 s while a phone is connected (or the QR box is open), else every 15 s: one small list call. */
+async function capPoll() {
+  if (!syncOn() || SY.needTap || document.visibilityState !== "visible") return;
+  const wasLive = capLive();
+  if (CAP.wait) CAPS.liveUntil = Math.max(CAPS.liveUntil, Date.now() + CAP_LIVE_MS);
+  if (!wasLive && !CAP.wait && (CAPS.tick++ % 5)) return;
+  const q = encodeURIComponent("(appProperties has { key='kind' and value='cap' } or appProperties has { key='kind' and value='capphone' }) and trashed=false");
+  let files;
+  try { files = (await (await syncApi(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&pageSize=100&fields=files(id,description,appProperties)`)).json()).files || []; }
+  catch (e) { if (String(e.message).includes("needtap")) SY.needTap = true; return; }
+  const seen = {};
+  for (const f of files) {
+    if ((f.appProperties || {}).kind !== "capphone") continue;
+    seen[f.id] = f.description || "";
+    /* A phone that touched its file since our last look is here. Seen for the first time: trust its own time stamp. */
+    const prev = CAPS.beats ? CAPS.beats[f.id] : undefined;
+    let fresh;
+    if (prev !== undefined) fresh = prev !== seen[f.id];
+    else { try { fresh = Math.abs(Date.now() - Date.parse(JSON.parse(f.description || "{}").at)) < 3 * 60 * 1000; } catch (e) { fresh = false; } }
+    if (fresh) { CAPS.liveUntil = Date.now() + CAP_LIVE_MS; CAPS.phoneAt = Date.now(); }
+  }
+  CAPS.beats = seen;
+  const photos = files.filter(f => (f.appProperties || {}).kind === "cap");
+  if (photos.length) { CAPS.liveUntil = Math.max(CAPS.liveUntil, Date.now() + CAP_LIVE_MS); if (!SY.busy) syncNow(); }
+  if (!wasLive && capLive()) capPublish();
+  capStatus();
+}
+setInterval(capPoll, 3000);
 
 /* -------- Boot -------- */
 (async () => {
