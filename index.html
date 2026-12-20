@@ -625,6 +625,39 @@
   #notes-text:focus { border-color: rgba(124,124,255,0.6); box-shadow: 0 0 0 3px rgba(109,111,245,0.15); }
   .notes-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px 16px; font-size: 11px; color: var(--muted); }
   #btn-notes.active { border-color: rgba(124,124,255,0.6); background: rgba(109,111,245,0.16); }
+  /* Rough notes: Notes / Reference files tabs */
+  .notes-tabs { margin: 0 14px 10px; }
+  .notes-tabs button { flex: 1; justify-content: center; }
+  .nt-pane { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .nt-pane:focus { outline: none; }
+  .ref-bar { display: flex; align-items: center; gap: 8px; margin: 0 14px 8px; }
+  .ref-bar input { flex: 1; min-width: 0; background: #0b0d13; border: 1px solid var(--border); color: var(--text);
+                   border-radius: 9px; padding: 6px 10px; font: inherit; font-size: 12.5px; outline: none; }
+  .ref-bar input:focus { border-color: rgba(124,124,255,0.6); }
+  .ref-zone { flex: 1; min-height: 0; overflow-y: auto; margin: 0 14px; border: 1px dashed transparent; border-radius: 14px;
+              transition: border-color .15s, background .15s; }
+  .ref-zone.drop { border-color: var(--accent); background: rgba(99,102,241,0.08); }
+  .ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 2px; }
+  .ref-card { background: #0b0d13; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .ref-card:hover { border-color: rgba(124,124,255,0.45); }
+  .ref-thumb { height: 104px; display: flex; align-items: center; justify-content: center; background: #151925; cursor: pointer; overflow: hidden; }
+  .ref-thumb img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+  .ref-ext { font-size: 13px; font-weight: 800; letter-spacing: .04em; color: #c7caff; background: rgba(99,102,241,0.18);
+             border: 1px solid rgba(124,124,255,0.35); padding: 10px 12px; border-radius: 10px; }
+  .ref-ext.pdf { color: #fca5a5; background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.35); }
+  .ref-info { padding: 7px 8px 4px; min-width: 0; }
+  .ref-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .ref-name input { width: 100%; font: inherit; font-size: 12px; background: var(--panel2); color: var(--text);
+                    border: 1px solid var(--accent); border-radius: 6px; padding: 2px 5px; outline: none; }
+  .ref-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ref-acts { display: flex; gap: 2px; padding: 0 4px 5px; }
+  .ref-acts button { flex: 1; background: transparent; border: none; color: var(--muted); font-size: 12px; padding: 4px 0;
+                     border-radius: 6px; cursor: pointer; font-family: inherit; }
+  .ref-acts button:hover { background: var(--panel2); color: var(--text); }
+  .ref-acts button.del:hover { color: #fca5a5; }
+  .ref-empty { padding: 34px 18px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
+  .ref-empty b { color: var(--text); }
+  .ref-note { margin: 8px 14px 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
 
   /* ---- Reader ---- */
   .topbar { background: rgba(12,14,20,0.88); padding: 9px 14px; }
@@ -1009,7 +1042,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261220181500">
+<meta name="app-build" content="20261220191538">
 </head>
 <body>
 
@@ -1120,11 +1153,31 @@
           <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
+      <div class="seg notes-tabs" id="notes-tabs">
+        <button data-nt="notes" class="active">Notes</button>
+        <button data-nt="files">Reference files <span class="n" id="ref-count"></span></button>
+      </div>
+      <div class="nt-pane" id="nt-notes">
       <textarea id="notes-text" spellcheck="false" placeholder="Topics to revise, weak areas, formulas to remember, things to ask…&#10;&#10;- Revise LR parsing conflicts&#10;- Redo DBMS normalization reds&#10;- TOC: pumping lemma tricks"></textarea>
       <div class="notes-foot">
         <span id="notes-count">0 words</span>
         <span class="spacer"></span>
         <button class="btn ghost small" id="notes-stamp" title="Add today's date">+ Date</button>
+      </div>
+      </div>
+      <div class="nt-pane hidden" id="nt-files" tabindex="-1">
+        <div class="ref-bar">
+          <input type="search" id="ref-search" placeholder="Search files" autocomplete="off">
+          <button class="btn small primary" id="ref-add" title="Add screenshots or files (you can also paste with Ctrl+V or drop them here)">+ Add files</button>
+          <input type="file" id="ref-input" multiple hidden>
+        </div>
+        <div class="ref-zone" id="ref-zone"><div class="ref-grid" id="ref-grid"></div></div>
+        <div class="ref-note" id="ref-note"></div>
+        <div class="notes-foot">
+          <span id="ref-total">No files</span>
+          <span class="spacer"></span>
+          <span id="ref-sync"></span>
+        </div>
       </div>
     </aside>
   </div>
@@ -4124,6 +4177,304 @@ async function openQuestion(pdfId, m, focusSubject = true) {
   state.activeQuestionId = m.qid;
 }
 
+/* -------- Rough notes: Reference files tab --------
+   A folder for screenshots and files kept for reference. Each file is stored on this
+   laptop (IndexedDB meta "refBlob::<id>", list in meta "refFiles") and, with Drive sync on,
+   as its own file in the same hidden Drive app folder (appProperties kind "ref"), so it
+   reaches the other laptop. It stays out of pyq-sync.json, so big files don't slow sync
+   and an older copy of the app can't drop them. Deleted here -> meta "refGone" until
+   the Drive copy is removed; gone from Drive after being uploaded -> deleted on the other
+   laptop, so it goes here too. */
+const REF = { tab: localStorage.getItem("pyq-notes-tab") === "files" ? "files" : "notes", urls: [], lock: Promise.resolve(), max: 50 * 1024 * 1024, editing: null };
+const refAcct = () => localStorage.getItem("pyq-sync-email") || "";
+const refId = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const refExt = (n) => { const m = String(n || "").match(/\.([a-z0-9]{1,6})$/i); return m ? m[1].toLowerCase() : ""; };
+const refIsImg = (r) => /^image\//.test(r.type || "") || /^(png|jpe?g|gif|webp|bmp|svg|avif)$/.test(refExt(r.name));
+const refIsPdf = (r) => r.type === "application/pdf" || refExt(r.name) === "pdf";
+const refSize = (b) => b < 1024 ? b + " B" : b < 1048576 ? Math.round(b / 1024) + " KB" : (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB";
+/* Every change to the list goes through here, one at a time, so a sync running in the
+   background and a file you add at the same moment never overwrite each other. */
+function refMutate(fn) {
+  const run = REF.lock.then(async () => {
+    const list = await metaGet("refFiles", {});
+    const gone = await metaGet("refGone", []);
+    const out = await fn(list, gone);
+    if (out !== false) { await metaSet("refFiles", list); await metaSet("refGone", gone); }
+    return out;
+  });
+  REF.lock = run.catch(() => {});
+  return run;
+}
+async function refAll() {
+  const list = Object.values(await metaGet("refFiles", {}));
+  return list.sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt)));
+}
+async function refBlob(id) { const v = await dbGet("meta", "refBlob::" + id); return v ? v.value : null; }
+async function refAdd(files, from) {
+  const list = Array.from(files || []).filter(f => f && f.size !== undefined);
+  if (!list.length) return 0;
+  let n = 0;
+  for (const f of list) {
+    if (f.size > REF.max) { toast(`${f.name || "That file"} is over 50 MB, so it wasn't added`); continue; }
+    let name = f.name || "file";
+    if (from === "paste" && /^image\.(png|jpe?g|gif|webp)$/i.test(name)) {
+      const d = new Date(), z = (x) => String(x).padStart(2, "0");
+      name = `Screenshot ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}${n ? " (" + (n + 1) + ")" : ""}.${refExt(name) || "png"}`;
+    }
+    const id = refId(), now = nowISO();
+    const blob = f instanceof Blob ? f : new Blob([f]);
+    await dbPut("meta", { key: "refBlob::" + id, value: new Blob([blob], { type: f.type || "application/octet-stream" }) });
+    await refMutate((l) => { l[id] = { id, name, type: f.type || "", size: f.size, addedAt: now, updatedAt: now, driveId: null }; });
+    n++;
+  }
+  if (n) { toast(`Added ${n} ${n === 1 ? "file" : "files"} to Reference files`); await refRender(); }
+  return n;
+}
+async function refRename(id, name) {
+  name = String(name || "").trim().replace(/[\\/]/g, "-").slice(0, 200);
+  if (!name) return;
+  await refMutate((l) => { if (!l[id] || l[id].name === name) return false; l[id].name = name; l[id].updatedAt = nowISO(); });
+  await refRender();
+}
+async function refDelete(id) {
+  const list = await metaGet("refFiles", {}), r = list[id]; if (!r) return;
+  const ok = await askYes(`Delete ${r.name}?`, `This removes it from Reference files for good.` +
+    (syncOn() ? `<br><br>Sync is on, so it's also removed from Google Drive and your other laptop.` : ""), "Delete", true);
+  if (!ok) return;
+  await refMutate((l, g) => { delete l[id]; if (!g.some(x => x.id === id)) g.push({ id, at: nowISO() }); });
+  await dbDel("meta", "refBlob::" + id);
+  await refRender();
+}
+async function refOpen(id) {
+  const all = await refAll(), r = all.find(x => x.id === id); if (!r) return;
+  const blob = await refBlob(id);
+  if (!blob) { toast(syncOn() ? "This file is still coming from Google Drive. Try again in a moment." : "This file isn't on this laptop"); return; }
+  if (refIsImg(r)) {
+    const imgs = [];
+    for (const x of all) if (refIsImg(x)) { const b = x.id === id ? blob : await refBlob(x.id); if (b) imgs.push({ id: x.id, data: URL.createObjectURL(b) }); }
+    for (const u of REF.viewUrls || []) URL.revokeObjectURL(u);
+    REF.viewUrls = imgs.map(i => i.data);
+    openImageViewer(imgs, Math.max(0, imgs.findIndex(i => i.id === id)));
+    return;
+  }
+  const url = URL.createObjectURL(blob.type || !refIsPdf(r) ? blob : new Blob([blob], { type: "application/pdf" }));
+  setTimeout(() => URL.revokeObjectURL(url), 10 * 60000);
+  if (refIsPdf(r) || /^text\//.test(r.type || "")) { const w = window.open(url, "_blank"); if (w) return; }
+  refSave(r, blob);
+}
+function refSave(r, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = r.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function refSetTab(tab) {
+  REF.tab = tab === "files" ? "files" : "notes";
+  localStorage.setItem("pyq-notes-tab", REF.tab);
+  for (const b of document.querySelectorAll("#notes-tabs button")) b.classList.toggle("active", b.dataset.nt === REF.tab);
+  $("nt-notes").classList.toggle("hidden", REF.tab !== "notes");
+  $("nt-files").classList.toggle("hidden", REF.tab !== "files");
+  if (REF.tab === "files") refRender();
+}
+async function refRender() {
+  const all = await refAll();
+  $("ref-count").textContent = all.length ? String(all.length) : "";
+  if (REF.tab !== "files" || REF.editing) return;
+  for (const u of REF.urls) URL.revokeObjectURL(u);
+  REF.urls = [];
+  const q = $("ref-search").value.trim().toLowerCase();
+  const shown = q ? all.filter(r => r.name.toLowerCase().includes(q)) : all;
+  const grid = $("ref-grid");
+  if (!all.length) {
+    grid.innerHTML = `<div class="ref-empty" style="grid-column:1/-1">Keep screenshots, formula sheets and other files here for reference.<br><br>
+      <b>Paste</b> a screenshot with Ctrl+V, <b>drop</b> files here, or use <b>+ Add files</b>.</div>`;
+  } else if (!shown.length) {
+    grid.innerHTML = `<div class="ref-empty" style="grid-column:1/-1">No file name has "${esc(q)}" in it.</div>`;
+  } else {
+    const cards = [];
+    for (const r of shown) {
+      let thumb;
+      if (refIsImg(r)) {
+        const b = await refBlob(r.id);
+        if (b) { const u = URL.createObjectURL(b); REF.urls.push(u); thumb = `<img src="${u}" alt="" loading="lazy">`; }
+      }
+      if (!thumb) thumb = `<span class="ref-ext${refIsPdf(r) ? " pdf" : ""}">${esc((refExt(r.name) || "file").toUpperCase())}</span>`;
+      const when = new Date(r.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+      cards.push(`<div class="ref-card" data-id="${esc(r.id)}">
+        <div class="ref-thumb" data-act="open" title="Open">${thumb}</div>
+        <div class="ref-info"><div class="ref-name" data-act="open" title="${esc(r.name)}">${esc(r.name)}</div>
+          <div class="ref-sub">${refSize(r.size || 0)} · ${esc(when)}</div></div>
+        <div class="ref-acts"><button data-act="rename" title="Rename">✎</button><button data-act="save" title="Download a copy">⤓</button><button class="del" data-act="del" title="Delete">✕</button></div>
+      </div>`);
+    }
+    grid.innerHTML = cards.join("");
+  }
+  const bytes = all.reduce((t, r) => t + (r.size || 0), 0);
+  $("ref-total").textContent = all.length ? `${all.length} ${all.length === 1 ? "file" : "files"} · ${refSize(bytes)}` : "No files";
+  const waiting = all.filter(r => !r.driveId).length;
+  $("ref-sync").textContent = !syncOn() ? "" : waiting ? `${waiting} waiting to sync` : all.length ? "Synced with Drive" : "";
+  $("ref-note").textContent = syncOn() ? "" : "Sync is off on this laptop, so these files stay here. Sign in with Google in Settings to see them on your other laptop too.";
+  $("ref-note").classList.toggle("hidden", syncOn());
+}
+function refStartRename(card) {
+  const id = card.dataset.id, nm = card.querySelector(".ref-name");
+  const old = nm.title;
+  REF.editing = id;
+  nm.innerHTML = `<input type="text" value="${esc(old)}" spellcheck="false">`;
+  const inp = nm.querySelector("input");
+  const dot = old.lastIndexOf(".");
+  inp.focus(); inp.setSelectionRange(0, dot > 0 ? dot : old.length);
+  let done = false;
+  const finish = async (save) => {
+    if (done) return; done = true; REF.editing = null;
+    if (save && inp.value.trim() && inp.value.trim() !== old) await refRename(id, inp.value); else refRender();
+  };
+  inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") finish(true); else if (e.key === "Escape") finish(false); });
+  inp.addEventListener("blur", () => finish(true));
+  inp.addEventListener("click", (e) => e.stopPropagation());
+}
+function initRefFiles() {
+  for (const b of document.querySelectorAll("#notes-tabs button")) b.addEventListener("click", () => refSetTab(b.dataset.nt));
+  $("ref-add").addEventListener("click", () => $("ref-input").click());
+  $("ref-input").addEventListener("change", async (e) => { await refAdd(e.target.files, "pick"); e.target.value = ""; });
+  $("ref-search").addEventListener("input", () => refRender());
+  $("ref-grid").addEventListener("click", async (e) => {
+    const el = e.target.closest("[data-act]"), card = e.target.closest(".ref-card");
+    if (!el || !card) return;
+    const id = card.dataset.id, act = el.dataset.act;
+    if (act === "open") refOpen(id);
+    else if (act === "rename") refStartRename(card);
+    else if (act === "del") refDelete(id);
+    else if (act === "save") {
+      const r = (await refAll()).find(x => x.id === id), b = await refBlob(id);
+      if (r && b) refSave(r, b); else toast("This file isn't on this laptop yet");
+    }
+  });
+  const pane = $("nt-files"), zone = $("ref-zone");
+  const hasFiles = (e) => Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes("Files");
+  ["dragenter", "dragover"].forEach(ev => pane.addEventListener(ev, (e) => { if (hasFiles(e)) { e.preventDefault(); zone.classList.add("drop"); } }));
+  pane.addEventListener("dragleave", (e) => { if (!pane.contains(e.relatedTarget)) zone.classList.remove("drop"); });
+  pane.addEventListener("drop", async (e) => { zone.classList.remove("drop"); if (!hasFiles(e)) return; e.preventDefault(); await refAdd(e.dataTransfer.files, "drop"); });
+  /* Ctrl+V anywhere on the library page while the Reference files tab is showing. */
+  document.addEventListener("paste", async (e) => {
+    if (REF.tab !== "files" || !$("lib-shell").classList.contains("notes-open") || !$("library-view").classList.contains("active")) return;
+    const t = e.target, tag = t && t.tagName;
+    if ((tag === "INPUT" && t.type !== "file") || tag === "TEXTAREA" || (t && t.isContentEditable)) return;
+    if (document.querySelector(".ask-wrap, .img-viewer, .cap-mask")) return;
+    const files = Array.from(e.clipboardData && e.clipboardData.files || []);
+    if (!files.length) return;
+    e.preventDefault();
+    await refAdd(files, "paste");
+  });
+  refSetTab(REF.tab);
+  refRender();
+}
+
+/* ---- Drive side, called from syncNow ---- */
+async function refListRemote() {
+  const q = encodeURIComponent("appProperties has { key='kind' and value='ref' } and trashed=false");
+  const out = new Map(); let tok = "";
+  do {
+    const j = await (await syncApi(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&pageSize=200&fields=nextPageToken,files(id,name,size,mimeType,appProperties)${tok ? "&pageToken=" + tok : ""}`)).json();
+    for (const f of j.files || []) { const rid = f.appProperties && f.appProperties.rid; if (!rid) continue; if (out.has(rid)) (out.dups = out.dups || []).push(f); else out.set(rid, f); }
+    tok = j.nextPageToken || "";
+  } while (tok);
+  return out;
+}
+async function refUpload(r, blob) {
+  const tok = await syncGetToken(false);
+  const type = blob.type || r.type || "application/octet-stream";
+  const start = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": type, "X-Upload-Content-Length": String(blob.size) },
+    body: JSON.stringify({ name: r.name, mimeType: type, parents: ["appDataFolder"], appProperties: { kind: "ref", rid: r.id, upd: r.updatedAt, added: r.addedAt } }),
+  });
+  if (start.status === 401) { SY.token = null; throw new Error("needtap"); }
+  const loc = start.headers.get("Location");
+  if (!start.ok || !loc) throw new Error(`Google Drive said ${start.status} when uploading ${r.name}`);
+  const put = await fetch(loc, { method: "PUT", headers: { "Content-Type": type }, body: blob });
+  if (put.status === 401) { SY.token = null; throw new Error("needtap"); }
+  if (!put.ok) throw new Error(`Google Drive said ${put.status} when uploading ${r.name}`);
+  return (await put.json()).id;
+}
+async function refSync() {
+  const res = { up: 0, down: 0, removed: 0 };
+  const remote = await refListRemote();
+  for (const f of remote.dups || []) await syncApi(`https://www.googleapis.com/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
+  /* 1. Files you deleted on this laptop: remove their Drive copies. */
+  const gone = await metaGet("refGone", []), cleared = [];
+  for (const g of gone) {
+    const rf = remote.get(g.id);
+    if (rf) {
+      try { await syncApi(`https://www.googleapis.com/drive/v3/files/${rf.id}`, { method: "DELETE" }); }
+      catch (e) { if (String(e.message).includes("needtap")) throw e; if (!/404/.test(e.message)) continue; }
+    }
+    remote.delete(g.id); cleared.push(g.id);
+  }
+  if (cleared.length) await refMutate((l, g) => { for (let i = g.length - 1; i >= 0; i--) if (cleared.includes(g[i].id)) g.splice(i, 1); });
+  const goneNow = new Set((await metaGet("refGone", [])).map(g => g.id));
+  for (const id of goneNow) remote.delete(id);
+  /* 2. Files on this laptop. */
+  const list = await metaGet("refFiles", {});
+  for (const r of Object.values(list)) {
+    const rf = remote.get(r.id);
+    remote.delete(r.id);
+    if (!rf) {
+      if (r.driveId && r.acct && r.acct !== refAcct()) {
+        /* Uploaded under another Google account: send it to this one. */
+        await refMutate((l) => { if (!l[r.id]) return false; l[r.id].driveId = null; l[r.id].acct = null; });
+        r.driveId = null;
+      }
+      if (r.driveId) {
+        /* It was on Drive and isn't now: you deleted it on your other laptop. */
+        await refMutate((l) => { if (!l[r.id] || l[r.id].driveId !== r.driveId) return false; delete l[r.id]; });
+        await dbDel("meta", "refBlob::" + r.id);
+        res.removed++;
+        continue;
+      }
+      const blob = await refBlob(r.id);
+      if (!blob) continue;
+      const driveId = await refUpload(r, blob);
+      await refMutate((l, g) => {
+        if (!l[r.id]) { if (!g.some(x => x.id === r.id)) g.push({ id: r.id, at: nowISO() }); return; } /* deleted meanwhile */
+        l[r.id].driveId = driveId; l[r.id].acct = refAcct();
+      });
+      res.up++;
+      continue;
+    }
+    const rUpd = (rf.appProperties && rf.appProperties.upd) || "";
+    if (rUpd > r.updatedAt) {
+      await refMutate((l) => { const x = l[r.id]; if (!x || x.updatedAt > rUpd) return false; x.name = rf.name; x.updatedAt = rUpd; x.driveId = rf.id; x.acct = refAcct(); });
+      res.down++;
+    } else if (r.updatedAt > rUpd) {
+      await syncApi(`https://www.googleapis.com/drive/v3/files/${rf.id}`, { method: "PATCH", headers: { "Content-Type": "application/json; charset=UTF-8" },
+        body: JSON.stringify({ name: r.name, appProperties: { upd: r.updatedAt } }) });
+      if (r.driveId !== rf.id) await refMutate((l) => { if (!l[r.id]) return false; l[r.id].driveId = rf.id; l[r.id].acct = refAcct(); });
+    } else if (r.driveId !== rf.id) {
+      await refMutate((l) => { if (!l[r.id]) return false; l[r.id].driveId = rf.id; l[r.id].acct = refAcct(); });
+    }
+    if (!(await refBlob(r.id))) {
+      const blob = await (await syncApi(`https://www.googleapis.com/drive/v3/files/${rf.id}?alt=media`)).blob();
+      await dbPut("meta", { key: "refBlob::" + r.id, value: new Blob([blob], { type: rf.mimeType || r.type || "application/octet-stream" }) });
+      res.down++;
+    }
+  }
+  /* 3. Files added on the other laptop. */
+  for (const [rid, rf] of remote) {
+    const blob = await (await syncApi(`https://www.googleapis.com/drive/v3/files/${rf.id}?alt=media`)).blob();
+    const ap = rf.appProperties || {};
+    await dbPut("meta", { key: "refBlob::" + rid, value: new Blob([blob], { type: rf.mimeType || "application/octet-stream" }) });
+    const added = await refMutate((l, g) => {
+      if (l[rid] || g.some(x => x.id === rid)) return false;
+      l[rid] = { id: rid, name: rf.name, type: rf.mimeType || "", size: blob.size, addedAt: ap.added || ap.upd || nowISO(), updatedAt: ap.upd || nowISO(), driveId: rf.id, acct: refAcct() };
+    });
+    if (added === false && !(await metaGet("refFiles", {}))[rid]) await dbDel("meta", "refBlob::" + rid);
+    else res.down++;
+  }
+  if (res.down || res.removed || res.up) refRender().catch(() => {});
+  if (res.down || res.removed) toast(res.removed && !res.down ? `Removed ${res.removed} reference ${res.removed === 1 ? "file" : "files"} you deleted on your other laptop` : `Reference files updated from your other laptop`);
+  return res;
+}
+
 /* -------- Rough notes (library) -------- */
 let _notesTO = null;
 async function initNotes() {
@@ -6558,6 +6909,7 @@ async function syncNow(opts = {}) {
     await metaSet("syncBase", merged);
     await capCleanup(capGone);
     const pf = await syncPdfFiles(merged.pdfs || {}, opts);
+    try { await refSync(); } catch (e) { if (String(e.message).includes("needtap")) throw e; console.warn("ref files", e); }
     SY.lastAt = Date.now(); localStorage.setItem("pyq-sync-last", String(SY.lastAt));
     await aiKeySyncQuiet();
     if (pf.added || pf.removed) { await syncRefreshUI(); if (pf.added) setTimeout(() => syncNow(), 1500); }
@@ -6755,6 +7107,7 @@ $("pop-mobile").addEventListener("click", (e) => { e.stopPropagation(); capOpen(
     await metaSet("doneFix1", true);
   }
   await initNotes();
+  try { initRefFiles(); } catch (e) { console.warn("ref files", e); }
   try { await dedupeShelf(); } catch (e) { console.warn("dedupe", e); }
   if (syncOn()) setTimeout(() => syncNow({ toast: true }), 1500);
   initCountdown();
