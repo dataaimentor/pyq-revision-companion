@@ -246,6 +246,9 @@
   .item .title { font-size: 12.5px; font-weight: 500; white-space: nowrap;
                  overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.005em; }
   .item .sub { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+  .item .note-snip { font-size: 11px; color: #a5acc4; margin-top: 4px; white-space: nowrap;
+                     overflow: hidden; text-overflow: ellipsis; }
+  .chip.notes .ico { font-size: 11px; line-height: 1; color: #fbbf24; }
   .item .due-tag { background: rgba(245,158,11,0.18); color: #fbbf24;
                    padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 500; }
 
@@ -1042,7 +1045,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261220191538">
+<meta name="app-build" content="20261220204231">
 </head>
 <body>
 
@@ -1465,6 +1468,7 @@
         <div class="chip due" data-f="due">Due <span class="count" id="c-due">0</span></div>
         <div class="chip" data-f="done">Done <span class="count" id="c-done">0</span></div>
         <div class="chip" data-f="notdone" title="Marked and not done yet">To revise <span class="count" id="c-notdone">0</span></div>
+        <div class="chip notes" data-f="notes" title="Questions with notes, screenshots or photos"><span class="ico">✎</span>Notes <span class="count" id="c-notes">0</span></div>
       </div>
       <div class="status" id="status"><span class="spin"></span><span id="status-text">Loading…</span></div>
       <div class="list" id="list"></div>
@@ -3029,6 +3033,8 @@ function closePopover() { $("popover").classList.add("hidden"); popoverFor = nul
    to at most 1600px wide and kept on the mark (so JSON backups carry them). */
 let popImages = [];
 const hasNotes = (m) => !!(m && (m.notes || (m.images && m.images.length)));
+/* After a note or picture changes: the Notes filter has to re-pick its list, other filters only redraw. */
+function refreshListAfterNotes() { if (state.currentFilter === "notes") applyFilter("notes"); else renderList(); }
 function shrinkImage(file, maxW = 1600, quality = 0.9) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -3078,7 +3084,7 @@ async function addPopImages(files) {
   renderPopImages();
   /* Keep it: save straight away so a screenshot isn't lost if the box is closed. */
   const m = state.marks.get(popoverFor);
-  if (m) { m.images = popImages.slice(); await saveMark(m); refreshOverlaysAllRendered(); renderList(); }
+  if (m) { m.images = popImages.slice(); await saveMark(m); refreshOverlaysAllRendered(); refreshListAfterNotes(); }
   return true;
 }
 $("pop-imgs").addEventListener("click", async (e) => {
@@ -3087,7 +3093,7 @@ $("pop-imgs").addEventListener("click", async (e) => {
     e.stopPropagation();
     popImages.splice(+del.dataset.del, 1); renderPopImages();
     const m = popoverFor && state.marks.get(popoverFor);
-    if (m) { m.images = popImages.slice(); await saveMark(m); refreshOverlaysAllRendered(); renderList(); }
+    if (m) { m.images = popImages.slice(); await saveMark(m); refreshOverlaysAllRendered(); refreshListAfterNotes(); }
     return;
   }
   const t = e.target.closest("[data-i]");
@@ -3128,7 +3134,7 @@ $("pop-save").addEventListener("click", async () => {
   m.images = popImages.slice();
   await saveMark(m);
   refreshOverlaysAllRendered();
-  renderList();
+  refreshListAfterNotes();
   closePopover();
   toast("Saved.");
 });
@@ -3209,7 +3215,8 @@ function applyFilter(f) {
   else if (f === "due") out = todaysBatch(l);
   else if (f === "done") out = l.filter(m => m.done);
   else if (f === "notdone") out = l.filter(m => isMarked(m) && !m.done);
-  state.filtered = out;
+  else if (f === "notes") out = l.filter(hasNotes);
+  state.filtered = out || l;
   renderList();
   updateCounts();
 }
@@ -3224,6 +3231,7 @@ function updateCounts() {
   $("c-done").textContent = l.filter(m => m.done).length;
   $("c-notdone").textContent = l.filter(m => isMarked(m) && !m.done).length;
   $("c-marked").textContent = l.filter(isMarked).length;
+  $("c-notes").textContent = l.filter(hasNotes).length;
 }
 function renderList() {
   const list = $("list");
@@ -3244,11 +3252,14 @@ function renderList() {
     d.dataset.i = i;
     const dots = m.colors.map(c => `<span class="${c}"></span>`).join("") + (m.done ? '<span class="d"></span>' : "");
     const due = isDue(m);
+    /* In the Notes filter, show the first line of the note so you can find one without opening it. */
+    const snip = state.currentFilter === "notes" && m.notes ? String(m.notes).trim().replace(/\s+/g, " ").slice(0, 140) : "";
     d.innerHTML = `
       <div class="dots">${dots || '<span style="width:8px"></span>'}</div>
       <div class="meta">
         <div class="title">${m.id_short} — ${esc(m.title)}</div>
-        <div class="sub">Page ${m.page}${due ? ' <span class="due-tag">due</span>' : ''}${hasNotes(m) ? ' · 📝' : ''}${m.images && m.images.length ? ` · 🖼 ${m.images.length}` : ''}</div>
+        <div class="sub">Page ${m.page}${due ? ' <span class="due-tag">due</span>' : ''}${hasNotes(m) ? ' · 📝' : ''}${m.images && m.images.length ? ` · 🖼 ${m.images.length}` : ''}</div>${snip ? `
+        <div class="note-snip" title="${esc(String(m.notes).trim().slice(0, 400))}">${esc(snip)}</div>` : ''}
       </div>`;
     d.addEventListener("click", () => jumpToMark(i));
     frag.appendChild(d);
@@ -7026,6 +7037,7 @@ async function capAdopt() {
     if (state.pdfId === pid) {
       state.marks.set(qid, m);
       if (popoverFor === qid) { popImages = m.images.slice(); renderPopImages(); }
+      try { updateCounts(); refreshListAfterNotes(); } catch (e) {}
     }
     gone.push(f.id);
     const mine = CAP.wait && CAP.wait.pid === pid && CAP.wait.qid === qid;
