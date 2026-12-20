@@ -279,6 +279,8 @@
                            135deg, #f5f5f5 0, #f5f5f5 20px,
                            #eee 20px, #eee 40px); }
   .page-wrap canvas { display: block; }
+  .page-wrap .pg-prev { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6;
+                        pointer-events: none; background: white; }
   .page-wrap .linklayer, .page-wrap .overlays, .page-wrap .hilayer,
   .page-wrap .annot, .page-wrap .textlayer, .page-wrap .q-gutter {
     position: absolute; inset: 0; }
@@ -1045,7 +1047,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261220213500">
+<meta name="app-build" content="20261220213102">
+<script>
+/* Reloading while reading: keep the library hidden until the book is back open, so the
+   reload doesn't flash the home screen. */
+try {
+  var _nv = (performance.getEntriesByType("navigation")[0] || {}).type;
+  var _rs = JSON.parse(sessionStorage.getItem("pyq-resume") || "null");
+  if (_rs && _rs.pdfId && (_nv === "reload" || Date.now() - _rs.at < 120000)) {
+    document.documentElement.classList.add("resuming");
+    setTimeout(function () { document.documentElement.classList.remove("resuming"); }, 8000);
+  }
+} catch (e) {}
+</script>
+<style>html.resuming #library-view { visibility: hidden; }</style>
 </head>
 <body>
 
@@ -1743,55 +1758,6 @@ function todaysBatch(list) {
 const waitingCount = (list) => PLAN.cap > 0 ? Math.max(0, list.filter(isDue).length - PLAN.cap) : 0;
 
 /* -------- dot detection -------- */
-function classifyPixel(r, g, b) {
-  const max = Math.max(r,g,b), min = Math.min(r,g,b);
-  if (max < 80 || min > 210 || max - min < 45) return null;
-  if (r > 150 && g < 115 && b < 115) return "r";
-  if (b > 130 && r < 140 && g < 175) return "b";
-  if (g > 125 && r < 135 && b < 150) return "g";
-  return null;
-}
-function findDotsOnCanvas(canvas, dpr, stripOverride) {
-  const w = canvas.width, h = canvas.height;
-  const ctx = canvas.getContext("2d");
-  const stripW = stripOverride || Math.min(Math.round(w * 0.12), 200);
-  const img = ctx.getImageData(0, 0, stripW, h).data;
-  const bandH = 18 * dpr;
-  const bands = new Map();
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < stripW; x++) {
-      const idx = (y * stripW + x) * 4;
-      const c = classifyPixel(img[idx], img[idx+1], img[idx+2]);
-      if (!c) continue;
-      const bi = (y / bandH) | 0;
-      let b = bands.get(bi);
-      if (!b) { b = {cR:0,cB:0,cG:0, ys:0, n:0}; bands.set(bi, b); }
-      if (c==="r") b.cR++; else if (c==="b") b.cB++; else b.cG++;
-      b.ys += y; b.n++;
-    }
-  }
-  const minPix = 10 * dpr * dpr * 0.6;
-  const rows = [];
-  for (const [, b] of bands) {
-    const colors = new Set();
-    if (b.cR >= minPix) colors.add("r");
-    if (b.cB >= minPix) colors.add("b");
-    if (b.cG >= minPix) colors.add("g");
-    if (colors.size === 0) continue;
-    // Return y in CSS pixels (divide by dpr)
-    rows.push({ y: (b.ys / b.n) / dpr, colors });
-  }
-  rows.sort((a,b) => a.y - b.y);
-  const merged = [];
-  for (const r of rows) {
-    const last = merged[merged.length-1];
-    if (last && r.y - last.y < 24) {
-      r.colors.forEach(c => last.colors.add(c));
-      last.y = (last.y + r.y) / 2;
-    } else merged.push({ y: r.y, colors: new Set(r.colors) });
-  }
-  return merged;
-}
 const Q_RE = /^(\d+\.\d+\.\d+)\s+(.+)$/;
 // Real question headings carry pipes, "GATE", "ISRO", "NET", "UGC" or similar.
 // The Answer Keys grid rows are just "1.1.1 A" / "1.1.1 N/A" / "1.1.1 12", which we must skip.
@@ -1802,132 +1768,6 @@ function isRealQuestionTitle(title) {
 }
 
 
-/* -------- Sync dots already drawn in the PDF (e.g. with Edge's draw tool) --------
-   Reads every page once, in the background: renders the left margin, finds red /
-   blue / green dots next to question headings, and records them as marks.
-   Colours you've already set in the app are never overwritten. */
-const SYNC_V = 2;
-const _syncRunning = new Set();
-const _syncQueue = [];
-function inkColor(a) {
-  const c = a.color; if (!c || c.length < 3) return null;
-  return classifyPixel(c[0], c[1], c[2]);
-}
-function linesFromText(tc, vp, S) {
-  const lineMap = new Map();
-  for (const item of tc.items) {
-    const tx = pdfjsLib.Util.transform(vp.transform, item.transform);
-    const key = Math.round(tx[5] / 2);
-    if (!lineMap.has(key)) lineMap.set(key, { y: tx[5], x: tx[4], h: Math.abs(item.height * S), parts: [] });
-    const L = lineMap.get(key);
-    if (tx[4] < L.x) L.x = tx[4];
-    L.parts.push({ x: tx[4], text: item.str });
-  }
-  const lines = [];
-  for (const L of lineMap.values()) {
-    L.parts.sort((a, b) => a.x - b.x);
-    const text = L.parts.map(p => p.text).join(" ").replace(/\s+/g, " ").trim();
-    if (text) lines.push({ text, y: L.y - L.h, h: L.h });
-  }
-  return lines;
-}
-async function syncDotsFromPdf(pdfId, opts = {}) {
-  if (_syncRunning.has(pdfId)) return;
-  const prog = await metaGet(`dotsync::${pdfId}`, null);
-  if (prog && prog.v === SYNC_V && prog.done && !opts.force) return;
-  _syncRunning.add(pdfId);
-  let ownDoc = null, added = 0;
-  try {
-    const rec = await dbGet("pdfs", pdfId); if (!rec) return;
-    let doc = (state.pdfId === pdfId && state.pdfDoc) ? state.pdfDoc : null;
-    if (!doc) { ownDoc = await pdfjsLib.getDocument({ data: await rec.blob.arrayBuffer() }).promise; doc = ownDoc; }
-    const N = doc.numPages;
-    const start = (prog && prog.v === SYNC_V && !opts.force) ? (prog.next || 1) : 1;
-    const S = 1.5;
-    const canvas = document.createElement("canvas");
-    const existing = new Map();
-    for (const m of await dbAll("marks")) if (m.pdfId === pdfId) existing.set(m.qid, m);
-    for (let p = start; p <= N; p++) {
-      if (!_syncRunning.has(pdfId)) return;
-      const page = await doc.getPage(p);
-      const vp = page.getViewport({ scale: S });
-      const lines = linesFromText(await page.getTextContent(), vp, S);
-      const heads = [];
-      for (const line of lines) {
-        const m = line.text.match(Q_RE);
-        if (m && isRealQuestionTitle(m[2].slice(0, 100))) heads.push({ y: line.y + line.h, id: m[1], title: m[2].slice(0, 100) });
-      }
-      if (heads.length) {
-        // Dots from the page image (left margin only)
-        const stripW = Math.min(Math.round(vp.width * 0.12), 200);
-        canvas.width = stripW; canvas.height = Math.ceil(vp.height);
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        try { await page.render({ canvasContext: ctx, viewport: vp }).promise; } catch (e) {}
-        const dots = findDotsOnCanvas(canvas, 1, stripW).map(d => ({ y: d.y, colors: new Set(d.colors) }));
-        // Dots stored as ink / shape annotations anywhere in the left margin
-        try {
-          for (const a of await page.getAnnotations()) {
-            if (!/^(Ink|Circle|Square|Polygon|PolyLine|Highlight|FreeText)$/.test(a.subtype || "")) continue;
-            const c = inkColor(a); if (!c) continue;
-            const [x1, y1, x2, y2] = vp.convertToViewportRectangle(a.rect);
-            if (Math.min(x1, x2) > vp.width * 0.15) continue;
-            dots.push({ y: (y1 + y2) / 2, colors: new Set([c]) });
-          }
-        } catch (e) {}
-        const now = nowISO();
-        for (const h of heads) {
-          const cols = new Set();
-          for (const d of dots) if (Math.abs(d.y - h.y) < 32) d.colors.forEach(c => cols.add(c));
-          const qid = `${p}:${h.id}`;
-          const auto = ["r", "b", "g"].filter(c => cols.has(c));
-          let mk = (state.pdfId === pdfId && state.marks.get(qid)) || existing.get(qid);
-          if (!mk) {
-            mk = { id: `${pdfId}::${qid}`, pdfId, qid, title: h.title, page: p, y: h.y, id_short: h.id,
-                   colors: auto, done: false, notes: "", scheduleStart: auto.length ? now : null, scheduleStep: 0,
-                   createdAt: now, updatedAt: now };
-            if (auto.length) added++;
-          } else if (!isMarked(mk) && !mk.userCleared && auto.length) {
-            mk.colors = auto; mk.scheduleStart = now; mk.scheduleStep = 0; mk.updatedAt = now; added++;
-          } else continue;
-          existing.set(qid, mk);
-          if (state.pdfId === pdfId) state.marks.set(qid, mk);
-          await dbPut("marks", mk);
-        }
-      }
-      if (p % 10 === 0 || p === N) {
-        await metaSet(`dotsync::${pdfId}`, { v: SYNC_V, next: p + 1, done: p === N });
-        if (state.pdfId === pdfId && $("reader-view").classList.contains("active")) {
-          $("status-text").textContent = p === N ? `Synced dots from the PDF. ${added} marked questions found.`
-                                                 : `Reading marks already in the PDF… page ${p} of ${N}`;
-          applyFilter(state.currentFilter); refreshOverlaysAllRendered();
-        }
-      }
-      if (p % 3 === 0) await new Promise(r => setTimeout(r, 0));
-    }
-    if (added) toast(`Found ${added} marked ${added === 1 ? "question" : "questions"} in ${rec.name}`);
-    if ($("library-view").classList.contains("active")) renderLibrary();
-    else if (state.pdfId === pdfId) { updateDueBadge(); }
-  } catch (e) { console.warn("dot sync failed", e); }
-  finally {
-    _syncRunning.delete(pdfId);
-    if (ownDoc) try { ownDoc.destroy(); } catch (e) {}
-    const next = _syncQueue.shift(); if (next) syncDotsFromPdf(next);
-  }
-}
-function queueDotSync(pdfId, first = false) {
-  if (_syncRunning.has(pdfId)) return;
-  if (_syncRunning.size) {
-    const i = _syncQueue.indexOf(pdfId); if (i >= 0) _syncQueue.splice(i, 1);
-    first ? _syncQueue.unshift(pdfId) : _syncQueue.push(pdfId);
-  } else syncDotsFromPdf(pdfId);
-}
-async function syncAllPdfs() {
-  for (const r of await dbAll("pdfs")) {
-    const prog = await metaGet(`dotsync::${r.id}`, null);
-    if (!(prog && prog.v === SYNC_V && prog.done)) queueDotSync(r.id);
-  }
-}
 /* -------- state -------- */
 const state = {
   pdfId: null, pdfDoc: null, pdfRecord: null,
@@ -2082,8 +1922,7 @@ async function addPdfFiles(items) {
       addedAt: Date.now(), pageCount, blob, handle });
     const adopted = await adoptOrphanMarks(id, f.name);
     if (adopted) toast(`Matched ${adopted} saved marks to ${f.name}`);
-    toast(`Added ${f.name}. Reading the dots already in it…`);
-    queueDotSync(id);
+    toast(`Added ${f.name}.`);
     await pdfLogSet(f.name, f.size, false);
   }
   renderLibrary();
@@ -2171,8 +2010,8 @@ async function deletePdf(id) {
 }
 /* Remove a PDF and everything tied to it on this laptop (marks, drawings, ticks, dot scan). */
 async function removePdfLocal(id) {
-  _syncRunning.delete(id);
   await dbDel("pdfs", id);
+  pvClearBook(id);
   _oidxMem.delete(id);
   try { await metaSet(`dotsync::${id}`, null); } catch(e) {}
   try { await dbDel("meta", `oidx::${id}`); } catch(e) {}
@@ -2205,6 +2044,7 @@ async function pickOnePdf() {
 async function replacePdfFile(id) {
   const rec = await dbGet("pdfs", id); if (!rec) return;
   const it = await pickOnePdf(); if (!it) return;
+  pvClearBook(id);
   const buf = await it.file.arrayBuffer();
   let pageCount = rec.pageCount;
   try { pageCount = (await pdfjsLib.getDocument({ data: buf.slice(0) }).promise).numPages; } catch(e) {}
@@ -2215,9 +2055,7 @@ async function replacePdfFile(id) {
   await safePutPdf(rec);
   _oidxMem.delete(id);
   try { await dbDel("meta", `oidx::${id}`); } catch(e) {}
-  await metaSet(`dotsync::${id}`, null);
-  queueDotSync(id);
-  toast(`Replaced with ${rec.name}. Your marks are kept; reading new dots…`);
+  toast(`Replaced with ${rec.name}. Your marks are kept.`);
   renderLibrary();
 }
 
@@ -2227,7 +2065,13 @@ async function openPdf(id) {
   if (!rec) { toast("PDF not found."); return; }
   state.pdfId = id; state.pdfRecord = rec;
   const buf = await rec.blob.arrayBuffer();
+  const oldDoc = state.pdfDoc;
+  rpoolStop(); pvPrefillStop();
   state.pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+  // The last book's worker is no longer needed (it was never closed before).
+  if (oldDoc && oldDoc !== state.pdfDoc) setTimeout(() => { try { oldDoc.destroy(); } catch (e) {} }, 4000);
+  rpoolStart(rec);
+  await pvLoadIndex(id);
 
   // Load marks
   state.marks.clear();
@@ -2272,7 +2116,6 @@ async function openPdf(id) {
   await setupViewer();
   await renderTOC();
   await indexAnswerKeysPages();
-  queueDotSync(id, true);
   state.currentFilter = "marked";
   document.querySelectorAll(".chip[data-f]").forEach(c => c.classList.toggle("active", c.dataset.f === "marked"));
   applyFilter("marked");
@@ -2288,8 +2131,9 @@ function switchToLibrary() {
   $("reader-view").classList.remove("active");
   $("library-view").classList.add("active");
   // Dispose
-  state.pageSlots.forEach(s => { if (s.renderTask) try{s.renderTask.cancel()}catch(e){} });
+  state.pageSlots.forEach(s => { if (s.renderTask) try{s.renderTask.cancel()}catch(e){} pvHide(s); });
   state.pageSlots = []; state.renderQueue.clear(); state.textCache.clear();
+  state._renderQ = []; pvPrefillStop();
   renderLibrary();
 }
 
@@ -2352,19 +2196,19 @@ async function setupViewer() {
       const slot = state.pageSlots[p-1];
       if (!slot) continue;
       if (en.isIntersecting) queueRender(slot);
-      else if (en.intersectionRatio === 0) scheduleUnrender(slot);
+      else if (en.intersectionRatio === 0) { dropRender(slot); scheduleUnrender(slot); }
     }
   }, { root: viewer, rootMargin: "1200px 0px" });
   for (const s of state.pageSlots) state._observer.observe(s.shell);
 
   // Track current page from scroll
   viewer.onscroll = () => {
-    const mid = viewer.scrollTop + viewer.clientHeight/2;
-    for (const s of state.pageSlots) {
-      const top = s.shell.offsetTop;
-      const bot = top + s.shell.offsetHeight + 20;
-      if (top <= mid && bot >= mid) { $("page-input").value = s.pageNum; updateSubjectHint(s.pageNum); break; }
-    }
+    if (!state.pageSlots.length) return;
+    const s = slotAtY(viewer.scrollTop + viewer.clientHeight / 2);
+    state._scrollDir = viewer.scrollTop >= (state._lastScrollTop || 0) ? 1 : -1;
+    state._lastScrollTop = viewer.scrollTop;
+    state._lastScrollAt = Date.now();
+    if (String(s.pageNum) !== $("page-input").value) { $("page-input").value = s.pageNum; updateSubjectHint(s.pageNum); }
   };
 }
 
@@ -2390,10 +2234,200 @@ function scheduleUnrender(slot) {
   }
 }
 
+/* -------- A second worker for the whole book --------
+   pdf.js reads pages in a background worker. Splitting the pages you look at across
+   several workers was tried and measured: it was no faster, because the drawing itself
+   happens on the page's one main thread, and the extra workers fought it for the
+   processor. So the pages on screen keep the main worker to themselves, and one helper
+   worker goes through the rest of the book in the background, making a small picture of
+   every page (see Page previews). Each worker holds its own copy of the file, so a very
+   big file gets no helper. */
+const RPOOL = { docs: [], gen: 0 };
+function rpoolWanted(bytes) {
+  const cores = navigator.hardwareConcurrency || 4;
+  return cores >= 4 && bytes < 150e6 ? 1 : 0;
+}
+function rpoolStop() {
+  RPOOL.gen++;
+  for (const d of RPOOL.docs) try { d.destroy(); } catch (e) {}
+  RPOOL.docs = [];
+}
+function rpoolStart(rec) {
+  const gen = RPOOL.gen;
+  const n = rpoolWanted(rec.size || (rec.blob && rec.blob.size) || 0);
+  for (let i = 0; i < n; i++) (async () => {
+    try {
+      const d = await pdfjsLib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
+      if (gen !== RPOOL.gen) { d.destroy(); return; }
+      RPOOL.docs.push(d);
+      pvPrefillStart();
+    } catch (e) {}
+  })();
+}
+function docForPage(p) { return state.pdfDoc; }
+
+/* -------- Page previews --------
+   After a page is drawn, a small picture of it (about 420 px wide, WebP) is kept in its
+   own browser database, apart from your marks, Drive sync and backups. When you come back
+   to that page, now or next time you open the book, the picture shows at once and the
+   sharp page replaces it a moment later. About 10-20 MB per 500-page book; previews are
+   kept for the 6 books opened last. */
+const PV = { book: null, have: new Set(), W: 420, KEEP: 6, dbp: null, capQ: [], capT: null };
+function pvDB() {
+  if (!PV.dbp) PV.dbp = new Promise((res) => {
+    try {
+      const r = indexedDB.open("pyq-page-previews", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("p");
+      r.onsuccess = () => res(r.result); r.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+  return PV.dbp;
+}
+const pvRange = (book) => IDBKeyRange.bound(book + "|", book + "|\uffff");
+async function pvLoadIndex(book) {
+  PV.book = book; PV.have = new Set(); PV.capQ = [];
+  const db = await pvDB(); if (!db) return;
+  try {
+    let books = JSON.parse(localStorage.getItem("pyq-pv-books") || "[]").filter(b => b !== book);
+    books.unshift(book);
+    for (const old of books.slice(PV.KEEP)) pvClearBook(old);
+    localStorage.setItem("pyq-pv-books", JSON.stringify(books.slice(0, PV.KEEP)));
+  } catch (e) {}
+  await new Promise((res) => {
+    try {
+      const rq = db.transaction("p").objectStore("p").getAllKeys(pvRange(book));
+      rq.onsuccess = () => { if (PV.book === book) for (const k of rq.result) PV.have.add(k); res(); };
+      rq.onerror = () => res();
+    } catch (e) { res(); }
+  });
+}
+async function pvClearBook(book) {
+  if (PV.book === book) PV.have = new Set();
+  const db = await pvDB(); if (!db) return;
+  try { db.transaction("p", "readwrite").objectStore("p").delete(pvRange(book)); } catch (e) {}
+}
+function pvShow(slot) {
+  if (slot.rendered || slot.pvImg || slot._pvBusy || state.rotation) return;
+  const book = state.pdfId, key = book + "|" + slot.pageNum;
+  if (!PV.have.has(key)) return;
+  slot._pvBusy = true;
+  pvDB().then((db) => new Promise((res) => {
+    if (!db) return res(null);
+    const rq = db.transaction("p").objectStore("p").get(key);
+    rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null);
+  })).then((blob) => {
+    slot._pvBusy = false;
+    if (!blob || slot.rendered || slot.pvImg || state.pdfId !== book || state.pageSlots[slot.pageNum - 1] !== slot) return;
+    const img = new Image();
+    img.className = "pg-prev"; img.alt = ""; img.decoding = "async";
+    img.src = URL.createObjectURL(blob);
+    slot.wrap.appendChild(img);
+    slot.pvImg = img;
+  }).catch(() => { slot._pvBusy = false; });
+}
+function pvHide(slot) {
+  const img = slot && slot.pvImg; if (!img) return;
+  slot.pvImg = null;
+  try { URL.revokeObjectURL(img.src); } catch (e) {}
+  img.remove();
+}
+function pvCapture(slot) {
+  const book = state.pdfId, key = book + "|" + slot.pageNum;
+  if (PV.have.has(key) || state.rotation) return;
+  PV.have.add(key);
+  const go = async () => {
+    const page = slot._page;
+    if (!page || state.pdfId !== book) { PV.have.delete(key); return; }
+    // The page's drawing instructions are already in memory, so a small copy is quick.
+    const vp = page.getViewport({ scale: PV.W / page.getViewport({ scale: 1 }).width });
+    const oc = document.createElement("canvas"); oc.width = PV.W; oc.height = Math.round(vp.height);
+    try { await page.render({ canvasContext: oc.getContext("2d"), viewport: vp }).promise; }
+    catch (e) { PV.have.delete(key); return; }
+    oc.toBlob(async (b) => {
+      if (!b || b.size > 200000) { PV.have.delete(key); return; }
+      const db = await pvDB(); if (!db) return;
+      try { db.transaction("p", "readwrite").objectStore("p").put(b, key); } catch (e) { PV.have.delete(key); }
+    }, "image/webp", 0.7);
+  };
+  PV.capQ.push(go);
+  pvCaptureLater();
+}
+/* Small copies are made only when nothing else is drawing and you've stopped scrolling,
+   one at a time, so they never hold up the pages you're looking at. */
+function pvCaptureLater() {
+  clearTimeout(PV.capT);
+  PV.capT = setTimeout(async () => {
+    const busy = state._currentRenders > 0 || (state._renderQ && state._renderQ.length) || Date.now() - (state._lastScrollAt || 0) < 600;
+    if (busy) return pvCaptureLater();
+    const job = PV.capQ.shift();
+    if (!job) return;
+    try { await job(); } catch (e) {}
+    if (PV.capQ.length) pvCaptureLater();
+  }, 400);
+}
+/* Background pass: a small picture of every page not yet pictured, on the helper worker,
+   only while nothing is drawing and you aren't scrolling. Pages near where you are go first.
+   Once done for a book, jumping to any page shows it at once. */
+function pvPrefillStop() { PV.fillGen = (PV.fillGen || 0) + 1; clearTimeout(PV.fillT); }
+function pvPrefillStart() {
+  pvPrefillStop();
+  const gen = PV.fillGen, book = state.pdfId, doc = RPOOL.docs[0];
+  if (!doc || !book || state.rotation) return;
+  const N = doc.numPages;
+  const here = parseInt($("page-input").value) || 1;
+  const order = [];
+  for (let d = 0; d <= 12; d++) { if (here + d <= N) order.push(here + d); if (d && here - d >= 1) order.push(here - d); }
+  order.push(N);
+  for (let p = 1; p <= N; p++) order.push(p);
+  let i = 0;
+  const step = async () => {
+    if (gen !== PV.fillGen || state.pdfId !== book) return;
+    const busy = state._currentRenders > 0 || (state._renderQ && state._renderQ.length) ||
+                 Date.now() - (state._lastScrollAt || 0) < 700 || PV.capQ.length || document.hidden;
+    if (busy) { PV.fillT = setTimeout(step, 500); return; }
+    let p;
+    while (i < order.length) { const c = order[i++]; if (!PV.have.has(book + "|" + c)) { p = c; break; } }
+    if (!p) return;
+    const key = book + "|" + p;
+    PV.have.add(key);
+    try {
+      const page = await doc.getPage(p);
+      const vp = page.getViewport({ scale: PV.W / page.getViewport({ scale: 1 }).width });
+      const oc = document.createElement("canvas"); oc.width = PV.W; oc.height = Math.round(vp.height);
+      await page.render({ canvasContext: oc.getContext("2d"), viewport: vp }).promise;
+      page.cleanup();
+      const b = await new Promise(r => oc.toBlob(r, "image/webp", 0.7));
+      if (b && b.size <= 200000 && gen === PV.fillGen) {
+        const db = await pvDB();
+        if (db) db.transaction("p", "readwrite").objectStore("p").put(b, key);
+        const sl = state.pageSlots[p - 1];
+        if (sl && !sl.rendered && sl._queued) pvShow(sl);
+      } else PV.have.delete(key);
+    } catch (e) { PV.have.delete(key); }
+    PV.fillT = setTimeout(step, 30);
+  };
+  PV.fillT = setTimeout(step, 1500);
+}
+
 /* Concurrency-limited render pump so we never stall by starting 200 renders at once */
 const MAX_CONCURRENT_RENDERS = 2;
+const maxRenders = () => MAX_CONCURRENT_RENDERS;
+/* A page you scrolled or jumped away from stops drawing, so the pages you went to
+   get the worker and the screen first. It is drawn again when you come back. */
+function dropRender(slot) {
+  if (slot._queued) {
+    const i = (state._renderQ || []).indexOf(slot);
+    if (i >= 0) state._renderQ.splice(i, 1);
+    slot._queued = false;
+  }
+  if (slot.rendering && !slot._stale) {
+    slot._abandon = true;
+    try { slot.renderTask && slot.renderTask.cancel(); } catch (e) {}
+  }
+}
 function queueRender(slot) {
   if (!slot || slot.rendered || slot.rendering || slot._queued) return;
+  pvShow(slot);
   slot._queued = true;
   state._renderQ = state._renderQ || [];
   state._renderQ.push(slot);
@@ -2401,13 +2435,16 @@ function queueRender(slot) {
 }
 function pumpRenders() {
   state._currentRenders = state._currentRenders || 0;
-  while (state._currentRenders < MAX_CONCURRENT_RENDERS && state._renderQ.length) {
-    // Prioritise slots closest to the viewport center
+  if (state._currentRenders < maxRenders() && state._renderQ.length > 1) {
+    // Pages on screen first, then the ones ahead in the direction you're scrolling
     const viewer = $("viewer");
-    const vMid = viewer.scrollTop + viewer.clientHeight / 2;
-    state._renderQ.sort((a, b) =>
-      Math.abs((a.shell.offsetTop + a.shell.offsetHeight/2) - vMid) -
-      Math.abs((b.shell.offsetTop + b.shell.offsetHeight/2) - vMid));
+    const vMid = viewer.scrollTop + viewer.clientHeight / 2, dir = state._scrollDir || 1;
+    const key = (s) => { const d = (s.shell.offsetTop + s.shell.offsetHeight / 2) - vMid;
+      return Math.abs(d) * (Math.sign(d) === dir || Math.abs(d) < viewer.clientHeight / 2 ? 1 : 1.8); };
+    for (const s of state._renderQ) s._k = key(s);
+    state._renderQ.sort((a, b) => a._k - b._k);
+  }
+  while (state._currentRenders < maxRenders() && state._renderQ.length) {
     const slot = state._renderQ.shift();
     slot._queued = false;
     if (slot.rendered || slot.rendering) continue;
@@ -2422,7 +2459,10 @@ function pumpRenders() {
 }
 
 async function renderSlot(slot) {
-  const page = await state.pdfDoc.getPage(slot.pageNum);
+  slot._abandon = false;
+  const page = await docForPage(slot.pageNum).getPage(slot.pageNum);
+  if (slot._abandon || state.pageSlots[slot.pageNum - 1] !== slot) { slot._abandon = false; return; }
+  slot._page = page;
   const viewport = page.getViewport({ scale: state.scale, rotation: state.rotation });
   const dpr = state.dpr;
   // Resize wrap to CSS dims
@@ -2500,8 +2540,15 @@ async function renderSlot(slot) {
     return;
   }
   slot._stale = false;
-  if (failed) return;
+  if (failed) {
+    // Cancelled (you moved away) or broken: take the half-made layers off so it can be drawn again.
+    slot._abandon = false;
+    if (state.pageSlots[slot.pageNum - 1] === slot) clearSlotLayers(slot);
+    return;
+  }
   slot.rendered = true;
+  pvHide(slot);
+  pvCapture(slot);
 
   // Load and paint annotations
   await loadPageAnnotations(slot);
@@ -2519,9 +2566,9 @@ async function renderSlot(slot) {
 
   // Scan + text extraction (first time)
   if (!slot.scanned) {
-    await scanAndIndexPage(slot, page, viewport);
+    const news = await scanAndIndexPage(slot, page, viewport);
     slot.scanned = true;
-    applyFilter(state.currentFilter);
+    if (news) scheduleListRefresh();
   }
   // Overlays for marked questions
   renderOverlaysForPage(slot);
@@ -2531,6 +2578,11 @@ async function renderSlot(slot) {
   }
 }
 
+/* Many pages can finish drawing in a burst; rebuild the side list once for all of them. */
+function scheduleListRefresh() {
+  if (state._listRefreshT) return;
+  state._listRefreshT = setTimeout(() => { state._listRefreshT = null; if (state.pdfDoc) applyFilter(state.currentFilter); }, 250);
+}
 function resolveDest(dest) { return resolveDestIn(state.pdfDoc, dest); }
 async function resolveDestIn(doc, dest) {
   if (!dest || !doc) return null;
@@ -2851,7 +2903,6 @@ async function renderTextLayer(slot, page) {
 
 /* -------- scan & index a page -------- */
 async function scanAndIndexPage(slot, page, viewport) {
-  const dots = findDotsOnCanvas(slot.canvas, state.dpr);
   // Extract text
   const tc = await page.getTextContent();
   const lineMap = new Map();
@@ -2886,10 +2937,8 @@ async function scanAndIndexPage(slot, page, viewport) {
   }
   const qs = [];
   const now = nowISO();
+  let changed = false;
   for (const h of found) {
-    let best = null, dy = 1e9;
-    for (const d of dots) { const g = Math.abs(d.y - h.y); if (g < dy) { dy = g; best = d; } }
-    const auto = best && dy < 32 ? Array.from(best.colors) : [];
     const qid = `${slot.pageNum}:${h.id}`;
     // Find any URL link whose rect overlaps or sits near this heading row.
     let explainUrl = null;
@@ -2899,31 +2948,34 @@ async function scanAndIndexPage(slot, page, viewport) {
       const yMid = rect.top + rect.h / 2;
       if (Math.abs(yMid - h.y) < 24) { explainUrl = a.url; break; }
     }
-    const q = { qid, id: h.id, title: h.title, page: slot.pageNum, y: h.y, auto, explainUrl };
+    const q = { qid, id: h.id, title: h.title, page: slot.pageNum, y: h.y, explainUrl };
     qs.push(q);
     // Ensure mark exists
     if (!state.marks.has(qid)) {
       const mark = {
         id: `${state.pdfId}::${qid}`, pdfId: state.pdfId, qid,
         title: h.title, page: slot.pageNum, y: h.y, id_short: h.id,
-        colors: auto.slice(), done: false, notes: "",
-        scheduleStart: auto.length ? now : null, scheduleStep: 0,
+        colors: [], done: false, notes: "",
+        scheduleStart: null, scheduleStep: 0,
         createdAt: now, updatedAt: now,
       };
       state.marks.set(qid, mark);
       dbPut("marks", mark);
+      changed = true;
     } else {
-      // Keep user's colors; update positional data. A question that was never
-      // marked (and that you didn't clear yourself) picks up a dot found on the page.
+      // Keep the colours you set; only update where the question sits.
       const m = state.marks.get(qid);
-      if (!isMarked(m) && !m.userCleared && auto.length) {
-        m.colors = auto.slice(); m.scheduleStart = now; m.scheduleStep = 0; m.updatedAt = now;
-      }
+      let dirty = false;
+      if (m.title !== h.title || m.page !== slot.pageNum || m.id_short !== h.id || Math.abs((m.y || 0) - h.y) > 0.5) dirty = true;
       m.title = h.title; m.page = slot.pageNum; m.y = h.y; m.id_short = h.id;
-      dbPut("marks", m);
+      if (dirty) { dbPut("marks", m); changed = true; }
     }
   }
+  // Nothing new on this page (the usual case once a book has been read): skip the list rebuild.
+  const old = state.questionsByPage.get(slot.pageNum) || [];
+  const same = old.length === qs.length && qs.every((q, i) => old[i].qid === q.qid && old[i].title === q.title && Math.abs(old[i].y - q.y) < 0.5);
   state.questionsByPage.set(slot.pageNum, qs);
+  if (same && !changed) return false;
   // Rebuild allQuestions ordered by page then y
   const flat = [];
   for (let p = 1; p <= state.pdfDoc.numPages; p++) {
@@ -2932,7 +2984,10 @@ async function scanAndIndexPage(slot, page, viewport) {
     flat.push(...ps);
   }
   state.allQuestions = flat;
-  metaSet(`qlist::${state.pdfId}`, flat); // cache
+  clearTimeout(state._qlistSaveT);
+  const pid = state.pdfId;
+  state._qlistSaveT = setTimeout(() => { if (state.pdfId === pid) metaSet(`qlist::${pid}`, state.allQuestions); }, 800); // cache
+  return true;
 }
 
 /* -------- overlays -------- */
@@ -7241,7 +7296,6 @@ setInterval(capPoll, 3000);
   initCountdown();
   await renderLibrary();
   window.postMessage({ type: "pyq-app-ready" }, location.origin);
-  syncAllPdfs();
   checkDueAndNotify();
   setInterval(checkDueAndNotify, 30 * 60 * 1000);
   appUpdateInit();
@@ -7254,6 +7308,8 @@ setInterval(capPoll, 3000);
 function appUpdateInit() {
   const mine = document.querySelector('meta[name="app-build"]')?.content;
   resumeAfterUpdate();
+  // Remember the spot whenever the page goes away, so a reload opens right here again.
+  window.addEventListener("pagehide", () => saveResumeSpot(false));
   if (!mine) return;
   let newer = false, lastInput = Date.now();
   for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) document.addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
@@ -7276,13 +7332,17 @@ function appUpdateInit() {
   setInterval(maybeReload, 5000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") maybeReload(); else check(); });
 }
-function saveResumeSpot() {
+function saveResumeSpot(update = true) {
   try {
-    const spot = { at: Date.now() };
-    if ($("reader-view").classList.contains("active") && state.pdfId) {
+    const spot = { at: Date.now(), update };
+    if (!update) { try { const prev = JSON.parse(sessionStorage.getItem("pyq-resume") || "null"); if (prev && prev.update && Date.now() - prev.at < 120000) spot.update = true; } catch (e) {} }
+    if ($("reader-view").classList.contains("active") && state.pdfId && state.pageSlots.length) {
       const n = parseInt($("page-input").value) || 1, s = state.pageSlots[n - 1];
       spot.pdfId = state.pdfId; spot.page = n;
       spot.into = s ? ($("viewer").scrollTop - s.shell.offsetTop) / Math.max(1, s.shell.offsetHeight) : 0;
+      spot.fit = Math.abs(state.scale - state.fitWidthScale) < 0.02; spot.scale = state.scale;
+      spot.tab = (document.querySelector("#side-pane .tab.active") || {}).dataset?.tab || "list";
+      spot.filter = state.currentFilter; spot.subject = state.subjectFilter;
     } else spot.view = (document.querySelector(".view.active") || {}).id || "";
     sessionStorage.setItem("pyq-resume", JSON.stringify(spot));
   } catch (e) {}
@@ -7290,17 +7350,28 @@ function saveResumeSpot() {
 async function resumeAfterUpdate() {
   let spot = null;
   try { spot = JSON.parse(sessionStorage.getItem("pyq-resume") || "null"); sessionStorage.removeItem("pyq-resume"); } catch (e) {}
-  if (!spot || Date.now() - spot.at > 120000) return;
+  // Ctrl+R (or F5) in this tab: come back to the same spot, however long ago it was saved.
+  let reload = false;
+  try { reload = (performance.getEntriesByType("navigation")[0] || {}).type === "reload"; } catch (e) {}
+  const done = () => document.documentElement.classList.remove("resuming");
+  if (!spot || (!reload && Date.now() - spot.at > 120000)) return done();
   try {
     if (spot.pdfId) {
+      if (!(await dbGet("pdfs", spot.pdfId))) return done();
       await openPdf(spot.pdfId);
+      done();
+      if (!spot.fit && spot.scale && Math.abs(spot.scale - state.scale) > 0.005) await reflowAllPages(spot.scale);
+      if (spot.subject && spot.subject !== "__all" && [...$("subject-filter").options].some(o => o.value === spot.subject)) setSubjectFilter(spot.subject);
+      if (spot.filter) applyFilter(spot.filter);
+      if (spot.tab && spot.tab !== "list") document.querySelector(`#side-pane .tab[data-tab="${spot.tab}"]`)?.click();
       const go = () => { gotoPageTop(spot.page || 1); const s = state.pageSlots[(spot.page || 1) - 1]; if (s) $("viewer").scrollTop += (spot.into || 0) * s.shell.offsetHeight; };
       go(); setTimeout(go, 600); setTimeout(go, 1500);
     } else if (spot.view === "plan-view") $("btn-plan")?.click();
     else if (spot.view === "planner-view") $("btn-planner")?.click();
     else if (spot.view === "tests-view") $("btn-tests")?.click();
-    toast("Updated to the latest version");
+    if (spot.update) toast("Updated to the latest version");
   } catch (e) {}
+  done();
 }
 
 /* ================= Ask AI (Gemini chat + Copilot hand-off) ================= */
