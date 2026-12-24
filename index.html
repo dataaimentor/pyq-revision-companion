@@ -1094,7 +1094,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261223150745">
+<meta name="app-build" content="20261224103500">
 <script>
 /* Reloading while reading: keep the library hidden until the book is back open, so the
    reload doesn't flash the home screen. */
@@ -4078,7 +4078,11 @@ document.querySelectorAll("#rev-chips .chip").forEach(ch => ch.addEventListener(
    question, like GATE. You open each question in the PDF and mark it right, wrong
    or skipped yourself. The running test is kept in localStorage per book, so a
    reload or closing the book doesn't lose it; the timer runs on the clock. */
-const MOCK_YEARS = 20, MOCK_PER_Q = 2.5, MOCK_COUNTS = [15, 20, 30];
+const MOCK_YEARS = 20, MOCK_COUNTS = [15, 20, 30];
+/* One timer for the whole test. Aptitude: 15 = 20 min, 20 = 27 min, 30 = 40 min.
+   Every other subject: 15 = 45 min, 20 = 1 hr, 30 = 1 hr 30 min. A shorter test scales the same way. */
+const MOCK_TIME = { apt: { 15: 20, 20: 27, 30: 40 }, other: { 15: 45, 20: 60, 30: 90 } };
+const mockIsApt = (subject) => /aptitude/i.test(String(subject || ""));
 const mk = { setup: false, n: +(localStorage.getItem("pyq-mock-n") || 20), subject: null,
              bank: null, bankFor: null, scanning: null, prog: 0, tick: null };
 const revSub = () => localStorage.getItem("pyq-rev-sub") === "mock" ? "mock" : "due";
@@ -4086,7 +4090,10 @@ const mockKey = (pid) => `pyq-mock::${pid || state.pdfId}`;
 const mockGet = () => { try { return JSON.parse(localStorage.getItem(mockKey()) || "null"); } catch (e) { return null; } };
 const mockPut = (t) => { try { t ? localStorage.setItem(mockKey(), JSON.stringify(t)) : localStorage.removeItem(mockKey()); } catch (e) {} };
 const mockRange = () => { const y = new Date().getFullYear(); return [y - MOCK_YEARS, y]; };
-const mockMins = (n) => Math.round(n * MOCK_PER_Q);
+const mockMins = (n, subject) => { const tb = mockIsApt(subject) ? MOCK_TIME.apt : MOCK_TIME.other;
+  return tb[n] || Math.max(1, Math.round(n * (mockIsApt(subject) ? 4 / 3 : 3))); };
+const mockDur = (mins) => { const h = Math.floor(mins / 60), m = mins % 60;
+  return h ? `${h} hr${m ? ` ${m} min` : ""}` : `${m} min`; };
 const mockYearOf = (title) => { const m = String(title || "").match(/(?:^|[^\d])((?:19[5-9]|20\d)\d)(?!\d)/); return m ? +m[1] : null; };
 const mockSubjectOf = (q) => (state.oidx && state.oidx.subjects && state.oidx.subjects.length)
   ? locateMark(state.oidx, { id_short: q.id, page: q.page }).subject : "All questions";
@@ -4172,7 +4179,7 @@ function renderMock() {
   if (!mk.setup) {
     const last = t && t.finishedAt ? mockResultHtml(t) : "";
     el.innerHTML = `<div class="mk-card"><h4>Mock test from PYQs</h4>
-      <p>Random previous-year questions from one subject, only from ${y0} to ${y1}, timed at about ${MOCK_PER_Q} minutes a question.</p>
+      <p>Random previous-year questions from one subject, only from ${y0} to ${y1}, with one timer for the whole test.</p>
       <div class="mk-actions"><button class="btn primary" id="mk-create">Create mock test</button></div></div>${last}`;
     $("mk-create").onclick = () => { mk.setup = true; renderMock(); };
     mockWireResult(el, t);
@@ -4189,7 +4196,7 @@ function renderMock() {
   el.innerHTML = `<div class="mk-card"><h4>Create mock test</h4>
     <div class="mk-row"><span class="mk-lab">Subject</span><select id="mk-subject">${subs.map(s => `<option value="${esc(s)}" ${s === mk.subject ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div>
     <div class="mk-row"><span class="mk-lab">Questions</span><div class="mk-opt" id="mk-count">${MOCK_COUNTS.map(c => `<button data-n="${c}" class="${c === mk.n ? "on" : ""}">${c}</button>`).join("")}</div></div>
-    <div class="mk-row"><span class="mk-lab">Duration</span><span class="mk-val" id="mk-dur">${mockMins(take)} min <small>· ${MOCK_PER_Q} min a question</small></span></div>
+    <div class="mk-row"><span class="mk-lab">Duration</span><span class="mk-val" id="mk-dur">${mockDur(mockMins(take, mk.subject))} <small>· for the whole test</small></span></div>
     <div class="mk-row"><span class="mk-lab">Years</span><span class="mk-val">${y0} to ${y1} <small>· last ${MOCK_YEARS} years</small></span></div>
     ${pool ? `<div class="mk-avail ${pool.length < mk.n ? "warn" : ""}">${pool.length
         ? (pool.length < mk.n ? `Only ${pool.length} ${pool.length === 1 ? "question" : "questions"} in ${esc(mk.subject)} from ${y0} to ${y1}, so the test will have ${pool.length}.`
@@ -4214,7 +4221,7 @@ function mockStart() {
   const pool = mockPool(mk.bank, mk.subject);
   if (!pool.length) return;
   const qs = mockPick(pool, mk.n).map(q => ({ qid: q.qid, id: q.id, title: q.title, page: q.page, y1: q.y1, year: q.year }));
-  const now = Date.now(), mins = mockMins(qs.length);
+  const now = Date.now(), mins = mockMins(qs.length, mk.subject);
   const [y0, y1] = mockRange();
   const t = { v: 1, subject: mk.subject, n: qs.length, mins, from: y0, to: y1, startAt: now, endAt: now + mins * 60000,
               finishedAt: null, qs, ans: {}, cur: 0 };
@@ -4228,7 +4235,7 @@ function mockStart() {
   mk.setup = false;
   renderMock();
   mockGo(0);
-  toast(`Mock test started · ${qs.length} questions · ${mins} min`);
+  toast(`Mock test started · ${qs.length} questions · ${mockDur(mins)}`);
 }
 function renderMockRun(el, t) {
   const left = t.endAt - Date.now();
@@ -4236,7 +4243,7 @@ function renderMockRun(el, t) {
   const cur = Math.min(Math.max(0, t.cur || 0), t.qs.length - 1), q = t.qs[cur], a = t.ans[q.qid];
   el.innerHTML = `<div class="mk-card">
       <div class="mk-head"><span class="mk-sub">${esc(t.subject)}</span><span class="mk-time ${left < 5 * 60000 ? "low" : ""}" id="mk-time">${mockClock(left)}</span></div>
-      <div class="mk-meta">${t.n} questions · ${t.mins} min · ${t.from} to ${t.to} · ${done} of ${t.n} marked</div>
+      <div class="mk-meta">${t.n} questions · ${mockDur(t.mins)} · ${t.from} to ${t.to} · ${done} of ${t.n} marked</div>
       <div class="mk-meta" style="color:var(--text);margin-top:10px">Question ${cur + 1} of ${t.n}: open it in the PDF, solve it, then mark it.</div>
       <div class="mk-mark">
         <button class="btn small ${a === "r" ? "on-r" : ""}" data-a="r">✓ Right</button>
@@ -4302,7 +4309,7 @@ function mockResultHtml(t) {
   const used = Math.max(0, t.finishedAt - t.startAt);
   const when = new Date(t.startAt).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   return `<div class="mk-card"><h4>Last mock test · ${esc(t.subject)}</h4>
-    <p>${when} · ${t.n} questions · ${t.timeUp ? `time ran out at ${t.mins} min` : `took ${mockClock(used)} of ${t.mins} min`}</p>
+    <p>${when} · ${t.n} questions · ${t.timeUp ? `time ran out at ${mockDur(t.mins)}` : `took ${mockClock(used)} of ${mockDur(t.mins)}`}</p>
     <div class="mk-score"><div><b style="color:#6ee7b7">${c.r}</b><span>Right</span></div><div><b style="color:#fca5a5">${c.w}</b><span>Wrong</span></div>
       <div><b>${c.s}</b><span>Skipped</span></div><div><b>${na}</b><span>Not attempted</span></div></div></div>
     <div id="mk-qs">${t.qs.map((x, i) => mockRowHtml(x, i, t, false)).join("")}</div>`;
