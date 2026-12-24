@@ -703,6 +703,53 @@
   .due-group-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 12px; font-weight: 600; cursor: pointer; user-select: none; }
   .due-group-head .pill { margin-left: auto; font-size: 10.5px; padding: 1px 7px; border-radius: 10px; background: rgba(245,158,11,0.18); color: #fbbf24; }
   .due-group.closed .item { display: none; }
+  /* Revision sub tabs: Due / Mock test */
+  .rev-sub { display: flex; gap: 4px; padding: 3px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; }
+  .rev-sub button { flex: 1; background: transparent; border: 0; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; padding: 6px 8px; border-radius: 7px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .rev-sub button.on { background: var(--panel3); color: var(--text); }
+  .rev-sub .mk-live { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: rgba(245,158,11,0.18); color: #fbbf24; font-variant-numeric: tabular-nums; }
+  .mk-card { border: 1px solid var(--border); border-radius: 12px; background: var(--bg2); padding: 12px; margin-bottom: 10px; }
+  .mk-card h4 { margin: 0 0 4px; font-size: 13px; }
+  .mk-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .mk-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .mk-lab { font-size: 11px; color: var(--muted); width: 66px; flex-shrink: 0; }
+  .mk-row select { flex: 1; min-width: 0; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 12px; }
+  .mk-opt { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mk-opt button { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12px; cursor: pointer; }
+  .mk-opt button.on { background: rgba(99,102,241,0.18); border-color: var(--accent); color: #e2e4ff; }
+  .mk-val { font-size: 12px; }
+  .mk-val small { color: var(--muted); }
+  .mk-avail { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+  .mk-avail.warn { color: #fbbf24; }
+  .mk-prog { height: 4px; border-radius: 4px; background: var(--panel3); overflow: hidden; margin-top: 8px; }
+  .mk-prog span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .2s; }
+  .mk-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .mk-actions .btn { flex: 1; justify-content: center; }
+  .mk-head { display: flex; align-items: center; gap: 10px; }
+  .mk-head .mk-sub { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mk-time { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+  .mk-time.low { color: #f87171; }
+  .mk-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .mk-q { display: flex; gap: 9px; align-items: flex-start; padding: 8px 9px; border: 1px solid var(--border2); border-radius: 10px; margin-bottom: 6px; cursor: pointer; background: var(--bg2); }
+  .mk-q:hover { border-color: #343a4d; }
+  .mk-q.cur { border-color: var(--accent); background: rgba(99,102,241,0.08); }
+  .mk-q .n { flex-shrink: 0; width: 24px; height: 24px; border-radius: 7px; background: var(--panel3); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .mk-q.r .n { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+  .mk-q.w .n { background: rgba(239,68,68,0.22); color: #fca5a5; }
+  .mk-q.s .n { background: rgba(142,149,168,0.2); color: var(--muted); }
+  .mk-q .t { flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; }
+  .mk-q .t small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .mk-q .st { font-size: 10.5px; color: var(--muted); flex-shrink: 0; margin-top: 3px; }
+  .mk-q.r .st { color: #6ee7b7; } .mk-q.w .st { color: #fca5a5; }
+  .mk-mark { display: flex; gap: 6px; margin-top: 10px; }
+  .mk-mark .btn { flex: 1; justify-content: center; }
+  .mk-mark .btn.on-r { background: rgba(16,185,129,0.2); border-color: rgba(16,185,129,0.6); color: #6ee7b7; }
+  .mk-mark .btn.on-w { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.55); color: #fca5a5; }
+  .mk-mark .btn.on-s { background: var(--panel3); border-color: #3a4259; }
+  .mk-score { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; text-align: center; }
+  .mk-score div { background: var(--panel2); border-radius: 9px; padding: 7px 2px; }
+  .mk-score b { display: block; font-size: 17px; }
+  .mk-score span { font-size: 10.5px; color: var(--muted); }
   .due-group .item { border-bottom: none; border-top: 1px solid var(--border2); }
 
   /* ---- Top bar, tidy layout ---- */
@@ -1047,7 +1094,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261220213102">
+<meta name="app-build" content="20261223150745">
 <script>
 /* Reloading while reading: keep the library hidden until the book is back open, so the
    reload doesn't flash the home screen. */
@@ -1489,6 +1536,12 @@ try {
       <div class="list" id="list"></div>
     </div>
     <div id="tab-revise" style="display:none;flex:1;overflow-y:auto;padding:12px">
+      <div class="rev-sub" id="rev-sub">
+        <button data-rs="due" class="on">Due</button>
+        <button data-rs="mock">Mock test<span class="mk-live" id="mk-live" style="display:none"></span></button>
+      </div>
+      <div id="rev-mock-pane" style="display:none"></div>
+      <div id="rev-due-pane">
       <div class="sched-note" id="sched-note"></div>
       <div class="chips" id="rev-chips" style="margin-top:10px">
         <div class="chip" data-rf="all">All <span class="count" id="rc-all">0</span></div>
@@ -1497,6 +1550,7 @@ try {
         <div class="chip g" data-rf="g"><span class="dot"></span>Green <span class="count" id="rc-g">0</span></div>
       </div>
       <div id="due-list" style="margin-top:10px"></div>
+      </div>
     </div>
     <div id="tab-tasks" style="display:none;flex:1;overflow-y:auto;padding:12px 14px">
       <form class="stk-add" id="stk-add" autocomplete="off">
@@ -2121,6 +2175,7 @@ async function openPdf(id) {
   applyFilter("marked");
   updateDueBadge();
   renderExamPill();
+  try { mockOnOpen(); } catch (e) {}
 }
 
 function switchToReader() {
@@ -3467,9 +3522,9 @@ document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () =>
   $("tab-tasks").style.display = (w === "tasks") ? "block" : "none";
   $("tab-ai").style.display = (w === "ai") ? "flex" : "none";
   $("btn-ai").classList.toggle("on", w === "ai");
-  document.querySelector("#side-pane .subject-select-wrap").style.display = (w === "tasks" || w === "ai") ? "none" : "";
+  document.querySelector("#side-pane .subject-select-wrap").style.display = (w === "tasks" || w === "ai" || (w === "revise" && revSub() === "mock")) ? "none" : "";
   if (w === "ai") { aiLibs(); aiApplyMode(); aiRefreshKeyState().then(info => { if (info) aiWarm(); }); }
-  if (w === "revise") renderDueList();
+  if (w === "revise") { renderDueList(); if (revSub() === "mock") renderMock(); }
   if (w === "tasks") stkRender();
 }));
 
@@ -4015,6 +4070,280 @@ function renderDueList() {
 
 document.querySelectorAll("#rev-chips .chip").forEach(ch => ch.addEventListener("click", () => {
   localStorage.setItem("pyq-rev-color", ch.dataset.rf); renderDueList();
+}));
+
+/* ============ MOCK TEST (Revision > Mock test) ============
+   A timed test of random PYQs from one subject of the open book, only from the
+   last MOCK_YEARS years (this year minus 20 up to this year). About 2.5 minutes a
+   question, like GATE. You open each question in the PDF and mark it right, wrong
+   or skipped yourself. The running test is kept in localStorage per book, so a
+   reload or closing the book doesn't lose it; the timer runs on the clock. */
+const MOCK_YEARS = 20, MOCK_PER_Q = 2.5, MOCK_COUNTS = [15, 20, 30];
+const mk = { setup: false, n: +(localStorage.getItem("pyq-mock-n") || 20), subject: null,
+             bank: null, bankFor: null, scanning: null, prog: 0, tick: null };
+const revSub = () => localStorage.getItem("pyq-rev-sub") === "mock" ? "mock" : "due";
+const mockKey = (pid) => `pyq-mock::${pid || state.pdfId}`;
+const mockGet = () => { try { return JSON.parse(localStorage.getItem(mockKey()) || "null"); } catch (e) { return null; } };
+const mockPut = (t) => { try { t ? localStorage.setItem(mockKey(), JSON.stringify(t)) : localStorage.removeItem(mockKey()); } catch (e) {} };
+const mockRange = () => { const y = new Date().getFullYear(); return [y - MOCK_YEARS, y]; };
+const mockMins = (n) => Math.round(n * MOCK_PER_Q);
+const mockYearOf = (title) => { const m = String(title || "").match(/(?:^|[^\d])((?:19[5-9]|20\d)\d)(?!\d)/); return m ? +m[1] : null; };
+const mockSubjectOf = (q) => (state.oidx && state.oidx.subjects && state.oidx.subjects.length)
+  ? locateMark(state.oidx, { id_short: q.id, page: q.page }).subject : "All questions";
+const mockClock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+
+/* Every question heading in the book, read from each page's text once and kept. */
+async function mockBank() {
+  const pid = state.pdfId, doc = state.pdfDoc;
+  if (!pid || !doc) return [];
+  if (mk.bankFor === pid && mk.bank) return mk.bank;
+  if (mk.scanning && mk.scanning.pid === pid) return mk.scanning.p;
+  const run = (async () => {
+    const n = doc.numPages, key = `mockbank::${pid}`; mk.prog = 0;
+    const cached = await metaGet(key, null);
+    if (cached && cached.v === 1 && cached.pages === n && Array.isArray(cached.qs)) return cached.qs;
+    const qs = [];
+    for (let p = 1; p <= n; p++) {
+      if (state.pdfId !== pid) throw new Error("book changed");
+      const page = await doc.getPage(p);
+      const vp = page.getViewport({ scale: 1, rotation: state.rotation || 0 });
+      const tc = await page.getTextContent();
+      const map = new Map();
+      for (const it of tc.items) {
+        if (!it.str || !it.str.trim()) continue;
+        const t = pdfjsLib.Util.transform(vp.transform, it.transform);
+        const k = Math.round(t[5] / 2);
+        if (!map.has(k)) map.set(k, { y: t[5], parts: [] });
+        map.get(k).parts.push({ x: t[4], s: it.str });
+      }
+      const lines = Array.from(map.values()).sort((a, b) => a.y - b.y);
+      for (const L of lines) {
+        L.parts.sort((a, b) => a.x - b.x);
+        const text = L.parts.map(x => x.s).join(" ").replace(/\s+/g, " ").trim();
+        const m = text.match(Q_RE);
+        if (!m) continue;
+        const title = m[2].slice(0, 100);
+        if (!isRealQuestionTitle(title)) continue;
+        qs.push({ qid: `${p}:${m[1]}`, id: m[1], title, page: p, y1: L.y, year: mockYearOf(title) });
+      }
+      if (p % 8 === 0 || p === n) { mk.prog = p / n; mockProg(); await new Promise(r => setTimeout(r, 0)); }
+    }
+    await metaSet(key, { v: 1, pages: n, qs });
+    return qs;
+  })();
+  mk.scanning = { pid, p: run };
+  try { const qs = await run; if (state.pdfId === pid) { mk.bank = qs; mk.bankFor = pid; } return qs; }
+  finally { if (mk.scanning && mk.scanning.p === run) mk.scanning = null; }
+}
+function mockProg() {
+  const b = $("mk-prog-bar"); if (b) b.style.width = Math.round(mk.prog * 100) + "%";
+  const t = $("mk-prog-text"); if (t && state.pdfDoc) t.textContent = `Reading the questions in this book… ${Math.round(mk.prog * state.pdfDoc.numPages)} of ${state.pdfDoc.numPages} pages. This happens once.`;
+}
+function mockPool(bank, subject) {
+  const [y0, y1] = mockRange();
+  return bank.filter(q => q.year != null && q.year >= y0 && q.year <= y1 && mockSubjectOf(q) === subject);
+}
+function mockShuffle(a) {
+  a = a.slice(); const r = new Uint32Array(a.length); crypto.getRandomValues(r);
+  for (let i = a.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+/* Random pick, preferring questions that weren't in your last few mock tests. */
+function mockPick(pool, n) {
+  let used = []; try { used = JSON.parse(localStorage.getItem(`pyq-mock-used::${state.pdfId}`) || "[]"); } catch (e) {}
+  const u = new Set(used);
+  const fresh = mockShuffle(pool.filter(q => !u.has(q.qid))), seen = mockShuffle(pool.filter(q => u.has(q.qid)));
+  return fresh.concat(seen).slice(0, n);
+}
+function mockSubjects(bank) {
+  const subs = (state.oidx && state.oidx.subjects && state.oidx.subjects.length) ? state.oidx.subjects.map(s => s.title) : ["All questions"];
+  const extra = bank ? Array.from(new Set(bank.map(mockSubjectOf))).filter(s => !subs.includes(s)) : [];
+  return subs.concat(extra);
+}
+
+function renderMock() {
+  const el = $("rev-mock-pane"); if (!el) return;
+  mockTickSet();
+  if (!state.pdfId) { el.innerHTML = ""; return; }
+  const t = mockGet();
+  const [y0, y1] = mockRange();
+  if (t && !t.finishedAt) return renderMockRun(el, t);
+  if (!mk.setup) {
+    const last = t && t.finishedAt ? mockResultHtml(t) : "";
+    el.innerHTML = `<div class="mk-card"><h4>Mock test from PYQs</h4>
+      <p>Random previous-year questions from one subject, only from ${y0} to ${y1}, timed at about ${MOCK_PER_Q} minutes a question.</p>
+      <div class="mk-actions"><button class="btn primary" id="mk-create">Create mock test</button></div></div>${last}`;
+    $("mk-create").onclick = () => { mk.setup = true; renderMock(); };
+    mockWireResult(el, t);
+    return;
+  }
+  // Options: subject, number of questions, duration (follows the count)
+  const bankReady = mk.bankFor === state.pdfId && mk.bank;
+  const subs = mockSubjects(bankReady ? mk.bank : null);
+  if (!mk.subject || !subs.includes(mk.subject))
+    mk.subject = (state.subjectFilter && state.subjectFilter !== "__all" && subs.includes(state.subjectFilter)) ? state.subjectFilter : subs[0];
+  if (!MOCK_COUNTS.includes(mk.n)) mk.n = 20;
+  const pool = bankReady ? mockPool(mk.bank, mk.subject) : null;
+  const take = pool ? Math.min(mk.n, pool.length) : mk.n;
+  el.innerHTML = `<div class="mk-card"><h4>Create mock test</h4>
+    <div class="mk-row"><span class="mk-lab">Subject</span><select id="mk-subject">${subs.map(s => `<option value="${esc(s)}" ${s === mk.subject ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div>
+    <div class="mk-row"><span class="mk-lab">Questions</span><div class="mk-opt" id="mk-count">${MOCK_COUNTS.map(c => `<button data-n="${c}" class="${c === mk.n ? "on" : ""}">${c}</button>`).join("")}</div></div>
+    <div class="mk-row"><span class="mk-lab">Duration</span><span class="mk-val" id="mk-dur">${mockMins(take)} min <small>· ${MOCK_PER_Q} min a question</small></span></div>
+    <div class="mk-row"><span class="mk-lab">Years</span><span class="mk-val">${y0} to ${y1} <small>· last ${MOCK_YEARS} years</small></span></div>
+    ${pool ? `<div class="mk-avail ${pool.length < mk.n ? "warn" : ""}">${pool.length
+        ? (pool.length < mk.n ? `Only ${pool.length} ${pool.length === 1 ? "question" : "questions"} in ${esc(mk.subject)} from ${y0} to ${y1}, so the test will have ${pool.length}.`
+                              : `${pool.length} questions in ${esc(mk.subject)} from ${y0} to ${y1} to pick from.`)
+        : `No questions in ${esc(mk.subject)} from ${y0} to ${y1} in this book.`}</div>`
+      : `<div class="mk-avail" id="mk-prog-text">Reading the questions in this book…</div><div class="mk-prog"><span id="mk-prog-bar"></span></div>`}
+    <div class="mk-actions"><button class="btn ghost" id="mk-cancel">Cancel</button>
+      <button class="btn primary" id="mk-start" ${pool && pool.length ? "" : "disabled"}>Start test</button></div></div>`;
+  $("mk-subject").onchange = (e) => { mk.subject = e.target.value; renderMock(); };
+  el.querySelectorAll("#mk-count button").forEach(b => b.onclick = () => { mk.n = +b.dataset.n; localStorage.setItem("pyq-mock-n", mk.n); renderMock(); });
+  $("mk-cancel").onclick = () => { mk.setup = false; renderMock(); };
+  $("mk-start").onclick = () => mockStart();
+  if (!pool) {
+    mockProg();
+    const pid = state.pdfId;
+    mockBank().then(() => { if (state.pdfId === pid && mk.setup && revSub() === "mock") renderMock(); })
+      .catch(e => { if (state.pdfId === pid) { const t2 = $("mk-prog-text"); if (t2) t2.textContent = "Couldn't read the questions in this book. Try again."; } });
+  }
+}
+function mockStart() {
+  if (!(mk.bankFor === state.pdfId && mk.bank)) return;
+  const pool = mockPool(mk.bank, mk.subject);
+  if (!pool.length) return;
+  const qs = mockPick(pool, mk.n).map(q => ({ qid: q.qid, id: q.id, title: q.title, page: q.page, y1: q.y1, year: q.year }));
+  const now = Date.now(), mins = mockMins(qs.length);
+  const [y0, y1] = mockRange();
+  const t = { v: 1, subject: mk.subject, n: qs.length, mins, from: y0, to: y1, startAt: now, endAt: now + mins * 60000,
+              finishedAt: null, qs, ans: {}, cur: 0 };
+  mockPut(t);
+  try {
+    const key = `pyq-mock-used::${state.pdfId}`;
+    let used = JSON.parse(localStorage.getItem(key) || "[]");
+    used = used.concat(qs.map(q => q.qid)); used = used.slice(-90);
+    localStorage.setItem(key, JSON.stringify(used));
+  } catch (e) {}
+  mk.setup = false;
+  renderMock();
+  mockGo(0);
+  toast(`Mock test started · ${qs.length} questions · ${mins} min`);
+}
+function renderMockRun(el, t) {
+  const left = t.endAt - Date.now();
+  const done = Object.keys(t.ans).length;
+  const cur = Math.min(Math.max(0, t.cur || 0), t.qs.length - 1), q = t.qs[cur], a = t.ans[q.qid];
+  el.innerHTML = `<div class="mk-card">
+      <div class="mk-head"><span class="mk-sub">${esc(t.subject)}</span><span class="mk-time ${left < 5 * 60000 ? "low" : ""}" id="mk-time">${mockClock(left)}</span></div>
+      <div class="mk-meta">${t.n} questions · ${t.mins} min · ${t.from} to ${t.to} · ${done} of ${t.n} marked</div>
+      <div class="mk-meta" style="color:var(--text);margin-top:10px">Question ${cur + 1} of ${t.n}: open it in the PDF, solve it, then mark it.</div>
+      <div class="mk-mark">
+        <button class="btn small ${a === "r" ? "on-r" : ""}" data-a="r">✓ Right</button>
+        <button class="btn small ${a === "w" ? "on-w" : ""}" data-a="w">✗ Wrong</button>
+        <button class="btn small ${a === "s" ? "on-s" : ""}" data-a="s">Skip</button>
+      </div>
+      <div class="mk-actions" style="margin-top:8px">
+        <button class="btn small" id="mk-prev" ${cur === 0 ? "disabled" : ""}>‹ Previous</button>
+        <button class="btn small" id="mk-open">Open in PDF</button>
+        <button class="btn small" id="mk-next" ${cur === t.n - 1 ? "disabled" : ""}>Next ›</button>
+      </div>
+      <div class="mk-actions" style="margin-top:8px"><button class="btn small danger" id="mk-quit">Discard</button><button class="btn small primary" id="mk-finish">Finish test</button></div>
+    </div>
+    <div id="mk-qs">${t.qs.map((x, i) => mockRowHtml(x, i, t, i === cur)).join("")}</div>`;
+  el.querySelectorAll(".mk-mark button").forEach(b => b.onclick = () => mockAnswer(b.dataset.a));
+  $("mk-prev").onclick = () => mockGo(cur - 1);
+  $("mk-next").onclick = () => mockGo(cur + 1);
+  $("mk-open").onclick = () => mockGo(cur);
+  $("mk-finish").onclick = async () => {
+    const open = t.n - Object.keys(mockGet().ans).length;
+    if (open && !await askYes("Finish the mock test?", `${open} ${open === 1 ? "question isn't" : "questions aren't"} marked yet. ${open === 1 ? "It counts" : "They count"} as not attempted.`, "Finish")) return;
+    mockFinish();
+  };
+  $("mk-quit").onclick = async () => {
+    if (!await askYes("Discard this mock test?", "The test and its marks are removed. Nothing in your questions changes.", "Discard", true)) return;
+    mockPut(null); renderMock();
+  };
+  el.querySelectorAll("#mk-qs .mk-q").forEach(r => r.onclick = () => mockGo(+r.dataset.i));
+}
+function mockRowHtml(x, i, t, cur) {
+  const a = t.ans[x.qid];
+  const st = { r: "Right", w: "Wrong", s: "Skipped" }[a] || (t.finishedAt ? "Not attempted" : "");
+  return `<div class="mk-q ${a || ""} ${cur ? "cur" : ""}" data-i="${i}"><span class="n">${i + 1}</span>
+    <div class="t">${esc(x.id)} — ${esc(x.title)}<small>${x.year || ""} · Page ${x.page}</small></div><span class="st">${st}</span></div>`;
+}
+async function mockGo(i) {
+  const t = mockGet(); if (!t) return;
+  if (i < 0 || i >= t.qs.length) return;
+  if (!t.finishedAt) { t.cur = i; mockPut(t); renderMock(); }
+  const q = t.qs[i];
+  try { capNote(q.qid); } catch (e) {}
+  const live = (state.questionsByPage.get(q.page) || []).find(x => x.qid === q.qid);
+  await scrollToY(q.page, live ? live.y : (q.y1 || 0) * state.scale);
+}
+function mockAnswer(a) {
+  const t = mockGet(); if (!t || t.finishedAt) return;
+  const q = t.qs[t.cur || 0];
+  if (t.ans[q.qid] === a) delete t.ans[q.qid]; else t.ans[q.qid] = a;
+  const moveOn = t.ans[q.qid] && (t.cur || 0) < t.qs.length - 1;
+  mockPut(t);
+  if (moveOn) mockGo((t.cur || 0) + 1); else renderMock();
+}
+function mockFinish(timeUp) {
+  const t = mockGet(); if (!t || t.finishedAt) return;
+  t.finishedAt = Math.min(Date.now(), t.endAt); t.timeUp = !!timeUp;
+  mockPut(t); mk.setup = false;
+  renderMock();
+  if (timeUp) toast("Time's up. Your mock test is finished.");
+}
+function mockResultHtml(t) {
+  const c = { r: 0, w: 0, s: 0 }; for (const q of t.qs) { const a = t.ans[q.qid]; if (a) c[a]++; }
+  const na = t.n - c.r - c.w - c.s;
+  const used = Math.max(0, t.finishedAt - t.startAt);
+  const when = new Date(t.startAt).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return `<div class="mk-card"><h4>Last mock test · ${esc(t.subject)}</h4>
+    <p>${when} · ${t.n} questions · ${t.timeUp ? `time ran out at ${t.mins} min` : `took ${mockClock(used)} of ${t.mins} min`}</p>
+    <div class="mk-score"><div><b style="color:#6ee7b7">${c.r}</b><span>Right</span></div><div><b style="color:#fca5a5">${c.w}</b><span>Wrong</span></div>
+      <div><b>${c.s}</b><span>Skipped</span></div><div><b>${na}</b><span>Not attempted</span></div></div></div>
+    <div id="mk-qs">${t.qs.map((x, i) => mockRowHtml(x, i, t, false)).join("")}</div>`;
+}
+function mockWireResult(el, t) {
+  if (!t || !t.finishedAt) return;
+  el.querySelectorAll("#mk-qs .mk-q").forEach(r => r.onclick = () => mockGo(+r.dataset.i));
+}
+/* One clock for the running test: the countdown, the small timer on the Mock test tab, time's up. */
+function mockTickSet() {
+  const t = state.pdfId ? mockGet() : null, running = t && !t.finishedAt;
+  const live = $("mk-live");
+  if (!running) { if (mk.tick) { clearInterval(mk.tick); mk.tick = null; } if (live) live.style.display = "none"; return; }
+  const step = () => {
+    const tt = mockGet();
+    if (!tt || tt.finishedAt) { mockTickSet(); return; }
+    const left = tt.endAt - Date.now();
+    if (left <= 0) { mockFinish(true); return; }
+    const s = mockClock(left);
+    const lv = $("mk-live"); if (lv) { lv.style.display = ""; lv.textContent = s; }
+    const tm = $("mk-time"); if (tm) { tm.textContent = s; tm.classList.toggle("low", left < 5 * 60000); }
+  };
+  step();
+  if (!mk.tick) mk.tick = setInterval(step, 1000);
+}
+function mockOnOpen() {
+  mk.setup = false; mk.bank = null; mk.bankFor = null;
+  revSubShow(revSub());
+  if (revSub() === "mock") renderMock(); else mockTickSet();
+}
+function revSubShow(w) {
+  document.querySelectorAll("#rev-sub button").forEach(b => b.classList.toggle("on", b.dataset.rs === w));
+  $("rev-due-pane").style.display = w === "due" ? "" : "none";
+  $("rev-mock-pane").style.display = w === "mock" ? "" : "none";
+  const onRevise = $("tab-revise").style.display !== "none";
+  if (onRevise) document.querySelector("#side-pane .subject-select-wrap").style.display = w === "mock" ? "none" : "";
+}
+document.querySelectorAll("#rev-sub button").forEach(b => b.addEventListener("click", () => {
+  localStorage.setItem("pyq-rev-sub", b.dataset.rs);
+  revSubShow(b.dataset.rs);
+  if (b.dataset.rs === "mock") renderMock(); else renderDueList();
 }));
 
 /* -------- Library top actions -------- */
