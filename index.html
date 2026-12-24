@@ -1094,7 +1094,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
-<meta name="app-build" content="20261224103500">
+<meta name="app-build" content="20261224113000">
 <script>
 /* Reloading while reading: keep the library hidden until the book is back open, so the
    reload doesn't flash the home screen. */
@@ -4094,7 +4094,10 @@ const mockMins = (n, subject) => { const tb = mockIsApt(subject) ? MOCK_TIME.apt
   return tb[n] || Math.max(1, Math.round(n * (mockIsApt(subject) ? 4 / 3 : 3))); };
 const mockDur = (mins) => { const h = Math.floor(mins / 60), m = mins % 60;
   return h ? `${h} hr${m ? ` ${m} min` : ""}` : `${m} min`; };
-const mockYearOf = (title) => { const m = String(title || "").match(/(?:^|[^\d])((?:19[5-9]|20\d)\d)(?!\d)/); return m ? +m[1] : null; };
+/* A question counts only if its heading says GATE, and its year is the one right after it:
+   "Process Scheduling: GATE IT 2005 | Question: 60" -> 2005, "GATE CSE 2026 Set 2" -> 2026.
+   Headings without GATE (UGC NET, ISRO only) give null and are left out. */
+const mockYearOf = (title) => { const m = String(title || "").match(/\bGATE\b[^|\d]{0,24}((?:19|20)\d{2})(?!\d)/i); return m ? +m[1] : null; };
 const mockSubjectOf = (q) => (state.oidx && state.oidx.subjects && state.oidx.subjects.length)
   ? locateMark(state.oidx, { id_short: q.id, page: q.page }).subject : "All questions";
 const mockClock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
@@ -4132,7 +4135,7 @@ async function mockBank() {
         if (!m) continue;
         const title = m[2].slice(0, 100);
         if (!isRealQuestionTitle(title)) continue;
-        qs.push({ qid: `${p}:${m[1]}`, id: m[1], title, page: p, y1: L.y, year: mockYearOf(title) });
+        qs.push({ qid: `${p}:${m[1]}`, id: m[1], title, page: p, y1: L.y });
       }
       if (p % 8 === 0 || p === n) { mk.prog = p / n; mockProg(); await new Promise(r => setTimeout(r, 0)); }
     }
@@ -4149,7 +4152,7 @@ function mockProg() {
 }
 function mockPool(bank, subject) {
   const [y0, y1] = mockRange();
-  return bank.filter(q => q.year != null && q.year >= y0 && q.year <= y1 && mockSubjectOf(q) === subject);
+  return bank.filter(q => { const y = mockYearOf(q.title); return y != null && y >= y0 && y <= y1 && mockSubjectOf(q) === subject; });
 }
 function mockShuffle(a) {
   a = a.slice(); const r = new Uint32Array(a.length); crypto.getRandomValues(r);
@@ -4163,10 +4166,19 @@ function mockPick(pool, n) {
   const fresh = mockShuffle(pool.filter(q => !u.has(q.qid))), seen = mockShuffle(pool.filter(q => u.has(q.qid)));
   return fresh.concat(seen).slice(0, n);
 }
+/* How many GATE questions from the year range each subject has. */
+function mockCounts(bank) {
+  const [y0, y1] = mockRange(), c = new Map();
+  for (const q of bank || []) { const y = mockYearOf(q.title); if (y == null || y < y0 || y > y1) continue;
+    const s = mockSubjectOf(q); c.set(s, (c.get(s) || 0) + 1); }
+  return c;
+}
+/* Only subjects that hold questions for a test, in book order, so front pages like Contributors never show. */
 function mockSubjects(bank) {
-  const subs = (state.oidx && state.oidx.subjects && state.oidx.subjects.length) ? state.oidx.subjects.map(s => s.title) : ["All questions"];
-  const extra = bank ? Array.from(new Set(bank.map(mockSubjectOf))).filter(s => !subs.includes(s)) : [];
-  return subs.concat(extra);
+  if (!bank) return [];
+  const c = mockCounts(bank);
+  const order = (state.oidx && state.oidx.subjects && state.oidx.subjects.length) ? state.oidx.subjects.map(s => s.title) : [];
+  return Array.from(new Set(order.concat(Array.from(c.keys())))).filter(s => c.get(s) > 0);
 }
 
 function renderMock() {
@@ -4179,7 +4191,7 @@ function renderMock() {
   if (!mk.setup) {
     const last = t && t.finishedAt ? mockResultHtml(t) : "";
     el.innerHTML = `<div class="mk-card"><h4>Mock test from PYQs</h4>
-      <p>Random previous-year questions from one subject, only from ${y0} to ${y1}, with one timer for the whole test.</p>
+      <p>Random GATE previous-year questions from one subject, only from ${y0} to ${y1}, with one timer for the whole test.</p>
       <div class="mk-actions"><button class="btn primary" id="mk-create">Create mock test</button></div></div>${last}`;
     $("mk-create").onclick = () => { mk.setup = true; renderMock(); };
     mockWireResult(el, t);
@@ -4187,25 +4199,27 @@ function renderMock() {
   }
   // Options: subject, number of questions, duration (follows the count)
   const bankReady = mk.bankFor === state.pdfId && mk.bank;
-  const subs = mockSubjects(bankReady ? mk.bank : null);
+  const subs = mockSubjects(bankReady ? mk.bank : null), counts = bankReady ? mockCounts(mk.bank) : new Map();
   if (!mk.subject || !subs.includes(mk.subject))
     mk.subject = (state.subjectFilter && state.subjectFilter !== "__all" && subs.includes(state.subjectFilter)) ? state.subjectFilter : subs[0];
   if (!MOCK_COUNTS.includes(mk.n)) mk.n = 20;
-  const pool = bankReady ? mockPool(mk.bank, mk.subject) : null;
-  const take = pool ? Math.min(mk.n, pool.length) : mk.n;
+  const pool = bankReady ? (mk.subject ? mockPool(mk.bank, mk.subject) : []) : null;
+  const take = pool && pool.length ? Math.min(mk.n, pool.length) : mk.n;
   el.innerHTML = `<div class="mk-card"><h4>Create mock test</h4>
-    <div class="mk-row"><span class="mk-lab">Subject</span><select id="mk-subject">${subs.map(s => `<option value="${esc(s)}" ${s === mk.subject ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div>
+    <div class="mk-row"><span class="mk-lab">Subject</span><select id="mk-subject" ${subs.length ? "" : "disabled"}>${subs.length ? subs.map(s => `<option value="${esc(s)}" ${s === mk.subject ? "selected" : ""}>${esc(s)} · ${counts.get(s)} ${counts.get(s) === 1 ? "question" : "questions"}</option>`).join("")
+      : `<option>${bankReady ? "No subjects with GATE questions" : "Reading the book…"}</option>`}</select></div>
     <div class="mk-row"><span class="mk-lab">Questions</span><div class="mk-opt" id="mk-count">${MOCK_COUNTS.map(c => `<button data-n="${c}" class="${c === mk.n ? "on" : ""}">${c}</button>`).join("")}</div></div>
     <div class="mk-row"><span class="mk-lab">Duration</span><span class="mk-val" id="mk-dur">${mockDur(mockMins(take, mk.subject))} <small>· for the whole test</small></span></div>
     <div class="mk-row"><span class="mk-lab">Years</span><span class="mk-val">${y0} to ${y1} <small>· last ${MOCK_YEARS} years</small></span></div>
     ${pool ? `<div class="mk-avail ${pool.length < mk.n ? "warn" : ""}">${pool.length
         ? (pool.length < mk.n ? `Only ${pool.length} ${pool.length === 1 ? "question" : "questions"} in ${esc(mk.subject)} from ${y0} to ${y1}, so the test will have ${pool.length}.`
                               : `${pool.length} questions in ${esc(mk.subject)} from ${y0} to ${y1} to pick from.`)
-        : `No questions in ${esc(mk.subject)} from ${y0} to ${y1} in this book.`}</div>`
+        : (mk.subject ? `No GATE questions in ${esc(mk.subject)} from ${y0} to ${y1} in this book.`
+                      : `No GATE questions from ${y0} to ${y1} found in this book. A question counts when its heading says GATE and a year, like GATE CSE 2015.`)}</div>`
       : `<div class="mk-avail" id="mk-prog-text">Reading the questions in this book…</div><div class="mk-prog"><span id="mk-prog-bar"></span></div>`}
     <div class="mk-actions"><button class="btn ghost" id="mk-cancel">Cancel</button>
       <button class="btn primary" id="mk-start" ${pool && pool.length ? "" : "disabled"}>Start test</button></div></div>`;
-  $("mk-subject").onchange = (e) => { mk.subject = e.target.value; renderMock(); };
+  $("mk-subject").onchange = (e) => { if (subs.length) { mk.subject = e.target.value; renderMock(); } };
   el.querySelectorAll("#mk-count button").forEach(b => b.onclick = () => { mk.n = +b.dataset.n; localStorage.setItem("pyq-mock-n", mk.n); renderMock(); });
   $("mk-cancel").onclick = () => { mk.setup = false; renderMock(); };
   $("mk-start").onclick = () => mockStart();
@@ -4220,7 +4234,7 @@ function mockStart() {
   if (!(mk.bankFor === state.pdfId && mk.bank)) return;
   const pool = mockPool(mk.bank, mk.subject);
   if (!pool.length) return;
-  const qs = mockPick(pool, mk.n).map(q => ({ qid: q.qid, id: q.id, title: q.title, page: q.page, y1: q.y1, year: q.year }));
+  const qs = mockPick(pool, mk.n).map(q => ({ qid: q.qid, id: q.id, title: q.title, page: q.page, y1: q.y1, year: mockYearOf(q.title) }));
   const now = Date.now(), mins = mockMins(qs.length, mk.subject);
   const [y0, y1] = mockRange();
   const t = { v: 1, subject: mk.subject, n: qs.length, mins, from: y0, to: y1, startAt: now, endAt: now + mins * 60000,
